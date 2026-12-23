@@ -29,26 +29,16 @@
 >
 > - 💬 **[Join the Discord server](https://discord.gg/YcmeNZJh)** — say hello, ask
 >   for help, suggest what comes next, or just report that something broke.
-> - 📣 **[Follow the Telegram channel](https://t.me/spartialmusic)** — release
->   notes and beta builds land there first.
-> - ⭐ **[Star the repository](https://github.com/NullTrigger/Spartial-Music/stargazers)** —
+> - 🚀 **[Follow the releases](https://github.com/NullTrigger/Velocity/releases)** —
+>   new builds and beta APKs land there first.
+> - ⭐ **[Star the repository](https://github.com/NullTrigger/Velocity/stargazers)** —
 >   it is how other people find the project at all.
-> - 🐞 **[Report bugs](https://github.com/NullTrigger/Spartial-Music/issues)** instead
+> - 🐞 **[Report bugs](https://github.com/NullTrigger/Velocity/issues)** instead
 >   of leaving — a screenshot and the steps that broke it are often the whole fix.
 >
 > A single person reads all of it. Thank you for being here. 🧡
 
 <p align="center">
-  <a href="https://t.me/spartialmusic">
-    <img src="branding/telegram-banner.png" alt="Join the Velocity community on Telegram for release dates, updates and beta builds" width="100%">
-  </a>
-</p>
-
-<p align="center">
-  <a href="https://spartialmusic.pages.dev"><strong>Website →</strong></a><br>
-  Everything about the app on one page: features, screenshots and downloads.<br><br>
-  <a href="https://t.me/spartialmusic"><strong>Join the Telegram community →</strong></a><br>
-  Release dates, updates and beta builds, straight from the maintainers.<br><br>
   <a href="https://discord.gg/YcmeNZJh"><strong>Or talk it through on Discord →</strong></a><br>
   Feature requests, beta builds and the rest of the listening crowd.
 </p>
@@ -60,14 +50,12 @@
   <strong>Designed and built by <a href="https://monograph-e4p.pages.dev/">Monograph Studio</a></strong>
 </p>
 
-**Like the app? ⭐ [Star the repository](https://github.com/NullTrigger/Spartial-Music/stargazers) to support the project.**
+**Like the app? ⭐ [Star the repository](https://github.com/NullTrigger/Velocity/stargazers) to support the project.**
 
 <p align="center">
-  <a href="https://github.com/NullTrigger/Spartial-Music/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/NullTrigger/Spartial-Music?style=for-the-badge&logo=github&color=3DA9FF&labelColor=07080A&logoColor=white"></a>
-  <a href="https://github.com/NullTrigger/Spartial-Music/releases"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/NullTrigger/Spartial-Music/total?style=for-the-badge&logo=android&color=2E6F5B&labelColor=07080A&logoColor=white"></a>
-  <a href="https://github.com/NullTrigger/Spartial-Music/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/NullTrigger/Spartial-Music?style=for-the-badge&logo=github&color=E2B83E&labelColor=07080A&logoColor=white"></a>
-  <a href="https://spartialmusic.pages.dev"><img alt="Website" src="https://img.shields.io/badge/Website-spartialmusic.pages.dev-9C6FD4?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=07080A"></a>
-  <a href="https://t.me/spartialmusic"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-community-3DA9FF?style=for-the-badge&logo=telegram&logoColor=white&labelColor=07080A"></a>
+  <a href="https://github.com/NullTrigger/Velocity/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/NullTrigger/Velocity?style=for-the-badge&logo=github&color=3DA9FF&labelColor=07080A&logoColor=white"></a>
+  <a href="https://github.com/NullTrigger/Velocity/releases"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/NullTrigger/Velocity/total?style=for-the-badge&logo=android&color=2E6F5B&labelColor=07080A&logoColor=white"></a>
+  <a href="https://github.com/NullTrigger/Velocity/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/NullTrigger/Velocity?style=for-the-badge&logo=github&color=E2B83E&labelColor=07080A&logoColor=white"></a>
   <a href="https://discord.gg/YcmeNZJh"><img alt="Discord server" src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=07080A"></a>
 </p>
 
@@ -121,7 +109,7 @@ may stop working at any time, and carries the legal and reliability caveats in
 allows user-initiated offline downloads in app-private storage. Neither mode
 skips ads, re-encodes media, or bundles a PoToken or attestation bypass.
 
-For questions or feedback, use [GitHub Issues](https://github.com/NullTrigger/Spartial-Music/issues).
+For questions or feedback, use [GitHub Issues](https://github.com/NullTrigger/Velocity/issues).
 Do not post private personal information in public issues. See also
 [YOUTUBE.md](YOUTUBE.md), [PRIVACY.md](PRIVACY.md), and [SECURITY.md](SECURITY.md).
 
@@ -178,7 +166,7 @@ and the library never depend on one.
 | --- | --- | --- | --- |
 | 🎧 **Last.fm** | Scrobbles listens, updates now-playing, sends loves | `LASTFM_API_KEY` + `LASTFM_API_SECRET`, and one sign-in (Last.fm's own page, or your password once) | Settings → Integrations · your Last.fm profile |
 | 🟢 **Spotify** | Signs in on Spotify's own page inside the app, shows your Spotify playlists and Spotify's own recommendations, and can use animated Canvas covers | your Spotify web session (`sp_dc`, kept encrypted; unofficial) | Library → *From Spotify*, Home → *Made for you on Spotify*, Now Playing |
-| 💬 **Discord** | Rich presence while you listen: track, artist, elapsed time, optional buttons | `DISCORD_APP_ID` with the redirect `spartial://oauth/discord` | Your Discord profile |
+| 💬 **Discord** | Rich presence while you listen: track, artist, elapsed time, optional buttons | `DISCORD_APP_ID` (public client ID) | Your Discord profile |
 
 > [!IMPORTANT]
 > Spotify hands out metadata, never audio, to other apps. A Spotify track is
@@ -194,7 +182,7 @@ and the library never depend on one.
 ## 🌠 What's new
 
 <p align="center">
-  <a href="https://github.com/NullTrigger/Spartial-Music/releases/latest">
+  <a href="https://github.com/NullTrigger/Velocity/releases/latest">
     <img src="docs/update-banner.png" width="100%" alt="Velocity update banner: YouTube Music playlists in Add to playlist, pinning, the equalizer and the update notification">
   </a>
 </p>
@@ -410,7 +398,7 @@ app/src/main/java/app/nodes
 ├── playback          PlaybackService (Media3), PlaybackController, PlayerUiState
 ├── ui
 │   ├── components    FloatingTabBar, MiniPlayer, SongRow, Cards, HomeHero, …
-│   ├── navigation    Routes, SpartialApp
+│   ├── navigation    Routes, app root
 │   ├── screens       home (VelocityHome), onboarding, trending, suggestions,
 │   │                 library, search, songs, player, playlist, collection,
 │   │                 settings, stats, sessions, reel
@@ -439,7 +427,7 @@ embedded player for YouTube.
 
 ## 📥 Installation
 
-Download the FOSS APK from [GitHub Releases](https://github.com/NullTrigger/Spartial-Music/releases).
+Download the FOSS APK from [GitHub Releases](https://github.com/NullTrigger/Velocity/releases).
 Android may ask you to allow installation from your browser or file manager;
 review the APK source and permissions before installing. In Settings → About,
 **Check for updates** queries the latest GitHub release and offers the APK for
@@ -460,8 +448,8 @@ Requirements:
 - Gradle 9.6.1 (wrapper included)
 
 ```bash
-git clone https://github.com/NullTrigger/Spartial-Music.git
-cd Spartial-Music
+git clone https://github.com/NullTrigger/Velocity.git
+cd Velocity
 cp local.properties.example local.properties   # add your SDK path + keys
 ./gradlew :app:assembleDebug                    # gms and foss debug APKs
 ./gradlew :app:testGmsDebugUnitTest :app:testFossDebugUnitTest
@@ -489,7 +477,6 @@ Nothing secret is committed. `app/build.gradle.kts` reads, in order,
 > constraint any Last.fm client has); Discord needs only a public client ID.
 > Spotify needs no key at all: the app signs in on Spotify's own page and keeps
 > the web session cookie, which is unofficial (see [SPOTIFY.md](SPOTIFY.md)).
-> Register the redirect URI `spartial://oauth/discord` with Discord.
 
 Without keys the app still runs: Home shows the placeholder catalogue, the local
 source works if you grant audio permission, and Settings explains what is
@@ -585,8 +572,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and
 [SECURITY.md](SECURITY.md). Data handling: [PRIVACY.md](PRIVACY.md).
 
 Design questions, half-formed ideas and beta testing all happen on
-**[Discord](https://discord.gg/YcmeNZJh)** before they become issues, and
-release chatter lands on **[Telegram](https://t.me/spartialmusic)**. Both are
+**[Discord](https://discord.gg/YcmeNZJh)** before they become issues. Discord is
 linked from the app too — Settings → About, and the sign-in screen if a provider
 login leaves you stuck.
 
@@ -599,11 +585,10 @@ must stay open under the same licence and keep the copyright notices. See the
 ---
 
 <p align="center">
-  <a href="https://github.com/NullTrigger/Spartial-Music/releases/latest"><img alt="Download the APK" src="https://img.shields.io/badge/⬇-Download%20the%20APK-3DA9FF?style=for-the-badge&labelColor=07080A&color=3DA9FF"></a>
-  <a href="https://t.me/spartialmusic"><img alt="Telegram" src="https://img.shields.io/badge/💬-Telegram-3DA9FF?style=for-the-badge&logo=telegram&logoColor=white&labelColor=07080A"></a>
+  <a href="https://github.com/NullTrigger/Velocity/releases/latest"><img alt="Download the APK" src="https://img.shields.io/badge/⬇-Download%20the%20APK-3DA9FF?style=for-the-badge&labelColor=07080A&color=3DA9FF"></a>
   <a href="https://discord.gg/YcmeNZJh"><img alt="Discord" src="https://img.shields.io/badge/🗨-Discord%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=07080A"></a>
-  <a href="https://github.com/NullTrigger/Spartial-Music/issues"><img alt="Issues" src="https://img.shields.io/badge/🐞-Report%20a%20bug-2E6F5B?style=for-the-badge&logo=github&logoColor=white&labelColor=07080A"></a>
-  <a href="https://github.com/NullTrigger/Spartial-Music/stargazers"><img alt="Star" src="https://img.shields.io/badge/⭐-Star%20the%20repo-E2B83E?style=for-the-badge&labelColor=07080A&color=E2B83E"></a>
+  <a href="https://github.com/NullTrigger/Velocity/issues"><img alt="Issues" src="https://img.shields.io/badge/🐞-Report%20a%20bug-2E6F5B?style=for-the-badge&logo=github&logoColor=white&labelColor=07080A"></a>
+  <a href="https://github.com/NullTrigger/Velocity/stargazers"><img alt="Star" src="https://img.shields.io/badge/⭐-Star%20the%20repo-E2B83E?style=for-the-badge&labelColor=07080A&color=E2B83E"></a>
 </p>
 
 <p align="center"><sub>Made with Kotlin, Compose, a frosted-white dock and a violet Home. The badge
