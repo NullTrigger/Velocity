@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="branding/hero-banner.jpg" alt="Velocity — Discover Your Rhythm, More than a normal Music app, Listen Together in Sessions, Download Spartial available on GitHub" width="100%">
+  <img src="branding/velocity-hero.jpg" alt="Velocity across five screens: the brush wordmark launch, the light sign-in, Select Avatar with nine 3D cutout heads, the violet Home and the album hero" width="100%">
 </p>
 
 # 🌌 Velocity
 
 <p align="center">
-  <img src="branding/spartial-logo.png" width="132" alt="Velocity — white waveform mark on black">
+  <img src="branding/velocity-icon.png" width="112" alt="Velocity app icon: a gradient ribbon V on a dark rounded square">
 </p>
 
 <p align="center">
@@ -205,7 +205,7 @@ Everything listed here is in the code today:
   brush "Velocity." wordmark, then a light sign-in, **Select Avatar** and
   **All Set** flow. Select Avatar is a 3×3 grid of nine new 3D cutout heads
   under a large preview with chevrons; the display name now lives in
-  Settings → Profile.
+  Settings → Profile. The new ribbon-V app icon carries the brand.
 - 🏠 **Home is drawn to the light reference** — a violet scroll with the neon
   outline script "Velocity" logo, a hero rail of exclusives and new tracks,
   white "Blast today" cards and full-bleed "Playlist of the day" covers.
@@ -239,38 +239,48 @@ Everything listed here is in the code today:
 
 ## 📸 Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/overview.jpeg" width="100%" alt="Velocity across its screens: onboarding, avatar, Home, Reel, Sessions, Search, Library, the player, queue and lyrics">
-</p>
+The Velocity screens — the white launch wordmark, the light sign-in, Select
+Avatar on nine 3D cutouts, the violet Home and the album hero:
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/onboarding.jpeg" alt="Welcome screen: local files and YouTube, no ads, no analytics"></td>
-    <td><img src="docs/screenshots/avatar.jpeg" alt="Select Avatar: nine 3D heads, stored on the device only"></td>
-    <td><img src="docs/screenshots/home.jpeg" alt="Home with hero artwork, new releases and trending"></td>
-    <td><img src="docs/screenshots/search-genres.jpeg" alt="Search with genres and browse new music"></td>
+    <td><img src="docs/screenshots/velocity-launch.jpeg" alt="Launch screen: the black brush Velocity wordmark on white"></td>
+    <td><img src="docs/screenshots/velocity-login.jpeg" alt="Light sign-in: Beyond the ordinary, Sign in with Google and Continue as a guest"></td>
+    <td><img src="docs/screenshots/velocity-select-avatar.jpeg" alt="Select Avatar: nine 3D cutout heads on a white page"></td>
+    <td><img src="docs/screenshots/velocity-home.jpeg" alt="Velocity Home: violet page with the neon script logo, hero rail, Blast today and Playlist of the day"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/search-results.jpeg" alt="Search results across songs, artists and albums"></td>
-    <td><img src="docs/screenshots/reel-feed.jpeg" alt="Reel feed of short-form music videos"></td>
-    <td><img src="docs/screenshots/reel-player.jpeg" alt="Reel player with like, playlist, share and save"></td>
-    <td><img src="docs/screenshots/library.jpeg" alt="Library with playlists, liked songs and recents"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/now-playing.jpeg" alt="Now Playing with tinted artwork and controls"></td>
-    <td><img src="docs/screenshots/queue.jpeg" alt="Playing Next queue"></td>
-    <td><img src="docs/screenshots/lyrics.jpeg" alt="Synced lyrics view"></td>
-    <td><img src="docs/screenshots/sessions.jpeg" alt="Sessions: listen together, guest mode"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/session-room.jpeg" alt="Session room with room code"></td>
+    <td><img src="docs/screenshots/velocity-album.jpeg" alt="Album hero: stacked covers, artist and title, play controls and numbered track cards"></td>
     <td></td>
     <td></td>
     <td></td>
   </tr>
 </table>
 
-<p align="center"><sub>Captured from a real device build. The player shows YouTube Music playback through the embedded official card, as required by <a href="YOUTUBE.md">YOUTUBE.md</a>.</sub></p>
+The darker browsing and player screens still in the app:
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/search-genres.jpeg" alt="Search with genres and browse new music"></td>
+    <td><img src="docs/screenshots/search-results.jpeg" alt="Search results across songs, artists and albums"></td>
+    <td><img src="docs/screenshots/library.jpeg" alt="Library with playlists, liked songs and recents"></td>
+    <td><img src="docs/screenshots/now-playing.jpeg" alt="Now Playing with tinted artwork and controls"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/queue.jpeg" alt="Playing Next queue"></td>
+    <td><img src="docs/screenshots/lyrics.jpeg" alt="Synced lyrics view"></td>
+    <td><img src="docs/screenshots/sessions.jpeg" alt="Sessions: listen together, guest mode"></td>
+    <td><img src="docs/screenshots/session-room.jpeg" alt="Session room with room code"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/reel-feed.jpeg" alt="Reel feed of short-form music videos"></td>
+    <td><img src="docs/screenshots/reel-player.jpeg" alt="Reel player with like, playlist, share and save"></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+
+<p align="center"><sub>The five Velocity frames are the design reference the screens are drawn to; the rest are captured from a real device build. The player shows YouTube Music playback through the embedded official card, as required by <a href="YOUTUBE.md">YOUTUBE.md</a>.</sub></p>
 
 ## 🧭 The interface
 

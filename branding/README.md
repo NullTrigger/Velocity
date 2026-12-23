@@ -5,6 +5,17 @@
 
 # Spartial Music branding
 
+## Velocity (December 2026)
+
+The Velocity rebrand added two README assets:
+
+| File | Use |
+| --- | --- |
+| `velocity-hero.jpg` | 3380×1458 hero banner: five reference frames — launch wordmark, light sign-in, Select Avatar, violet Home and the album hero |
+| `velocity-icon.png` | 512×512 transparent app icon: gradient ribbon V on a dark rounded square |
+
+## Legacy Spartial Music mark
+
 The official Spartial Music mark is a white waveform — four rounded bars — on
 near-black. It replaces the old "N" mark that lived in this folder before
 November 2026.
