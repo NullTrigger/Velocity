@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Spartial Music Authors.
+  Licensed under GPL-3.0-or-later. See LICENSE.
+-->
+<resources>
+    <color name="nodes_background">#FFFFFFFF</color>
+    <color name="nodes_surface">#FFFFFFFF</color>
+    <color name="nodes_teal">#FF13B3A0</color>
+    <color name="splash_background">#FFFFFFFF</color>
+    <color name="ic_launcher_background">#FF050506</color>
+</resources>

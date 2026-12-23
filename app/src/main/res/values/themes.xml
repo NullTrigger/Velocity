@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Spartial Music Authors.
+  Licensed under GPL-3.0-or-later. See LICENSE.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Light framework parent + forceDarkAllowed=false keep the window white
+         even when the phone itself is in dark mode. -->
+    <style name="Theme.Spartial" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorBackground">@color/nodes_background</item>
+        <item name="android:windowBackground">@color/nodes_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="q">false</item>
+    </style>
+
+    <style name="Theme.Spartial.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_blank</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="postSplashScreenTheme">@style/Theme.Spartial</item>
+    </style>
+</resources>
