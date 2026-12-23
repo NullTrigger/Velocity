@@ -38,43 +38,7 @@
 >
 > A single person reads all of it. Thank you for being here. 🧡
 
-<p align="center">
-  <a href="https://discord.gg/YcmeNZJh"><strong>Or talk it through on Discord →</strong></a><br>
-  Feature requests, beta builds and the rest of the listening crowd.
-</p>
-
-<p align="center">
-  <a href="https://monograph-e4p.pages.dev/">
-    <img src="branding/monograph-studio.jpg" width="128" alt="Monograph Studio wordmark on a textured black background">
-  </a><br>
-  <strong>Designed and built by <a href="https://monograph-e4p.pages.dev/">Monograph Studio</a></strong>
-</p>
-
-**Like the app? ⭐ [Star the repository](https://github.com/NullTrigger/Velocity/stargazers) to support the project.**
-
-<p align="center">
-  <a href="https://github.com/NullTrigger/Velocity/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/NullTrigger/Velocity?style=for-the-badge&logo=github&color=3DA9FF&labelColor=07080A&logoColor=white"></a>
-  <a href="https://github.com/NullTrigger/Velocity/releases"><img alt="GitHub downloads" src="https://img.shields.io/github/downloads/NullTrigger/Velocity/total?style=for-the-badge&logo=android&color=2E6F5B&labelColor=07080A&logoColor=white"></a>
-  <a href="https://github.com/NullTrigger/Velocity/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/NullTrigger/Velocity?style=for-the-badge&logo=github&color=E2B83E&labelColor=07080A&logoColor=white"></a>
-  <a href="https://discord.gg/YcmeNZJh"><img alt="Discord server" src="https://img.shields.io/badge/Discord-join-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=07080A"></a>
-</p>
-
-<p align="center">
-  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-2E6F5B?style=flat-square&logo=android&logoColor=white&labelColor=07080A">
-  <img alt="Kotlin 2.2.10" src="https://img.shields.io/badge/Kotlin-2.2.10-B73A2D?style=flat-square&logo=kotlin&logoColor=white&labelColor=07080A">
-  <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-3B2D6E?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=07080A">
-  <img alt="Media3 1.11.1" src="https://img.shields.io/badge/Media3-1.11.1-173C52?style=flat-square&labelColor=07080A">
-  <img alt="Room 2.8.5" src="https://img.shields.io/badge/Room-2.8.5-36506B?style=flat-square&labelColor=07080A">
-  <img alt="GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-A35439?style=flat-square&labelColor=07080A&color=A35439">
-</p>
-
-<p align="center">
-  <img alt="Local library" src="https://img.shields.io/badge/source-Local%20files-2E6F5B?style=flat-square&labelColor=07080A&color=2E6F5B">
-  <img alt="YouTube Music, unofficial" src="https://img.shields.io/badge/source-YouTube%20Music-FF0000?style=flat-square&logo=youtube&logoColor=white&labelColor=07080A">
-  <img alt="Last.fm" src="https://img.shields.io/badge/scrobble-Last.fm-D51007?style=flat-square&logo=lastdotfm&logoColor=white&labelColor=07080A">
-  <img alt="Spotify" src="https://img.shields.io/badge/linked-Spotify-1DB954?style=flat-square&logo=spotify&logoColor=white&labelColor=07080A">
-  <img alt="Discord" src="https://img.shields.io/badge/presence-Discord-5865F2?style=flat-square&logo=discord&logoColor=white&labelColor=07080A">
-</p>
+Designed and built by [Monograph Studio](https://monograph-e4p.pages.dev/).
 
 ---
 
@@ -181,12 +145,6 @@ and the library never depend on one.
 
 ## 🌠 What's new
 
-<p align="center">
-  <a href="https://github.com/NullTrigger/Velocity/releases/latest">
-    <img src="docs/update-banner.png" width="100%" alt="Velocity update banner: YouTube Music playlists in Add to playlist, pinning, the equalizer and the update notification">
-  </a>
-</p>
-
 Everything listed here is in the code today:
 
 - ✨ **The Velocity look** — the app opens on a white launch page with the black
@@ -245,30 +203,7 @@ Avatar on nine 3D cutouts, the violet Home and the album hero:
   </tr>
 </table>
 
-The darker browsing and player screens still in the app:
-
-<table>
-  <tr>
-    <td><img src="docs/screenshots/search-genres.jpeg" alt="Search with genres and browse new music"></td>
-    <td><img src="docs/screenshots/search-results.jpeg" alt="Search results across songs, artists and albums"></td>
-    <td><img src="docs/screenshots/library.jpeg" alt="Library with playlists, liked songs and recents"></td>
-    <td><img src="docs/screenshots/now-playing.jpeg" alt="Now Playing with tinted artwork and controls"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/queue.jpeg" alt="Playing Next queue"></td>
-    <td><img src="docs/screenshots/lyrics.jpeg" alt="Synced lyrics view"></td>
-    <td><img src="docs/screenshots/sessions.jpeg" alt="Sessions: listen together, guest mode"></td>
-    <td><img src="docs/screenshots/session-room.jpeg" alt="Session room with room code"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/reel-feed.jpeg" alt="Reel feed of short-form music videos"></td>
-    <td><img src="docs/screenshots/reel-player.jpeg" alt="Reel player with like, playlist, share and save"></td>
-    <td></td>
-    <td></td>
-  </tr>
-</table>
-
-<p align="center"><sub>The five Velocity frames are the design reference the screens are drawn to; the rest are captured from a real device build. The player shows YouTube Music playback through the embedded official card, as required by <a href="YOUTUBE.md">YOUTUBE.md</a>.</sub></p>
+<p align="center"><sub>The five Velocity frames are the design reference the screens are drawn to. The player shows YouTube Music playback through the embedded official card, as required by <a href="YOUTUBE.md">YOUTUBE.md</a>.</sub></p>
 
 ## 🧭 The interface
 
@@ -582,15 +517,4 @@ GPL-3.0-or-later. You are free to use, study, share and modify the app; forks
 must stay open under the same licence and keep the copyright notices. See the
 [full licence](LICENSE) and [legal and non-affiliation disclaimer](#legal-disclaimer).
 
----
-
-<p align="center">
-  <a href="https://github.com/NullTrigger/Velocity/releases/latest"><img alt="Download the APK" src="https://img.shields.io/badge/⬇-Download%20the%20APK-3DA9FF?style=for-the-badge&labelColor=07080A&color=3DA9FF"></a>
-  <a href="https://discord.gg/YcmeNZJh"><img alt="Discord" src="https://img.shields.io/badge/🗨-Discord%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=07080A"></a>
-  <a href="https://github.com/NullTrigger/Velocity/issues"><img alt="Issues" src="https://img.shields.io/badge/🐞-Report%20a%20bug-2E6F5B?style=for-the-badge&logo=github&logoColor=white&labelColor=07080A"></a>
-  <a href="https://github.com/NullTrigger/Velocity/stargazers"><img alt="Star" src="https://img.shields.io/badge/⭐-Star%20the%20repo-E2B83E?style=for-the-badge&labelColor=07080A&color=E2B83E"></a>
-</p>
-
-<p align="center"><sub>Made with Kotlin, Compose, a frosted-white dock and a violet Home. The badge
-colours above are the app's own: <code>#07080A</code>, <code>#3DA9FF</code> and the
-search-genre tiles from <code>ui/theme/Color.kt</code>.</sub></p>
+<p align="center"><sub>Made with Kotlin, Compose, a frosted-white dock and a violet Home.</sub></p>
