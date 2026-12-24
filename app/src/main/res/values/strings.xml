@@ -778,5 +778,7 @@
     <string name="velocity_next">Next</string>
     <string name="velocity_shuffle">Shuffle</string>
     <string name="velocity_connect_spotify_desc">Connect your Spotify account in Settings</string>
-<string name="velocity_tap_to_open">Tap to open</string>
+    <string name="velocity_tap_to_open">Tap to open</string>
+    <string name="velocity_loading">Loading tracks…</string>
+    <string name="velocity_no_tracks">No tracks here yet</string>
 </resources>

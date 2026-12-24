@@ -279,11 +279,9 @@ fun SpartialApp(startOnboarding: Boolean = false) {
 
             composable(Routes.TRENDING) {
                 TrendingScreen(
-                    onOpenArtist = { name ->
-                        navController.navigate(Routes.collection(Routes.COLLECTION_ARTIST, name))
-                    },
-                    onOpenAlbum = { name, albumId ->
-                        navController.navigate(Routes.album(name, albumId))
+                    onBack = { navController.popBackStack() },
+                    onConnectSpotify = {
+                        navController.navigate(Routes.SETTINGS_INTEGRATIONS)
                     },
                 )
             }
