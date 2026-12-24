@@ -67,18 +67,17 @@ import app.nodes.ui.screens.onboarding.avatarDrawableFor
 import app.nodes.ui.screens.player.PlayerViewModel
 import app.nodes.ui.theme.SpartialSans
 import app.nodes.ui.theme.VelocityColors
-import app.nodes.ui.theme.VelocityNeonLogo
-import app.nodes.ui.theme.VelocityVioletBars
+import app.nodes.ui.theme.VelocityLightBars
 import app.nodes.ui.theme.VelocityWordmark
 import app.nodes.ui.theme.velocityGlass
 
 /**
- * Velocity Home, drawn to the light reference sheet over the supplied violet
- * backdrop with the neon-outline script logo.
+ * Velocity Home, drawn to the light reference sheet: a white page with the
+ * indigo script logo.
  *
- * One violet scroll: the avatar with its lavender dot, the white neon
- * outline "Velocity" logo and a glass settings gear; an exclusive hero rail
- * whose cards carry an eyebrow, bold title, lavender script artist and the
+ * One white scroll: the avatar with its indigo dot, the indigo script
+ * "Velocity" logo and a glass settings gear; an exclusive hero rail
+ * whose cards carry an eyebrow, bold title, indigo script artist and the
  * cover with a play button; a "BLAST TODAY" rail of white cards holding
  * circular artwork; and a "PLAYLIST OF THE DAY" rail of full-bleed cover cards
  * carrying an Album or Song tag. The floating dock and mini player sit over
@@ -105,7 +104,7 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val profileAvatarId by viewModel.profileAvatarId.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
-    VelocityVioletBars()
+    VelocityLightBars()
 
     LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.refreshOnOpen() }
 
@@ -233,28 +232,8 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        VelocityColors.VioletTop,
-                        VelocityColors.Violet,
-                        VelocityColors.VioletDeep,
-                    ),
-                ),
-            ),
+            .background(VelocityColors.Page),
     ) {
-        // Soft glow behind the header, so the violet has depth instead of
-        // reading as one flat fill.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(380.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(VelocityColors.VioletGlow, Color.Transparent),
-                    ),
-                ),
-        )
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -339,8 +318,8 @@ private fun VelocityHomeError(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.12f))
-            .border(1.dp, Color.White.copy(alpha = 0.28f), shape)
+            .background(VelocityColors.PageSoft)
+            .border(1.dp, VelocityColors.CardLine, shape)
             .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -350,7 +329,7 @@ private fun VelocityHomeError(
             fontWeight = FontWeight.Normal,
             fontSize = 13.sp,
             lineHeight = 17.sp,
-            color = VelocityColors.OnViolet,
+            color = VelocityColors.InkSoft,
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(10.dp))
@@ -359,17 +338,17 @@ private fun VelocityHomeError(
             fontFamily = SpartialSans,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
-            color = VelocityColors.Indigo,
+            color = VelocityColors.OnViolet,
             modifier = Modifier
                 .clip(CircleShape)
-                .background(Color.White)
+                .background(VelocityColors.Indigo)
                 .clickable(role = Role.Button, onClick = onRetry)
                 .padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
 }
 
-/** Banner at the top: avatar with its lavender dot, neon script logo, glass gear. */
+/** Banner at the top: avatar with its indigo dot, script logo, glass gear. */
 @Composable
 private fun VelocityHomeHeader(
     avatarId: Int,
@@ -404,14 +383,16 @@ private fun VelocityHomeHeader(
                 modifier = Modifier
                     .size(12.dp)
                     .align(Alignment.TopEnd)
-                    .background(VelocityColors.VioletDeep, CircleShape)
+                    .background(VelocityColors.Page, CircleShape)
                     .padding(2.dp)
-                    .background(VelocityColors.Lavender, CircleShape),
+                    .background(VelocityColors.Indigo, CircleShape),
             )
         }
 
-        VelocityNeonLogo(
+        VelocityWordmark(
+            text = "Velocity",
             size = 40.sp,
+            color = VelocityColors.Indigo,
             modifier = Modifier.align(Alignment.Center),
         )
 
@@ -419,7 +400,11 @@ private fun VelocityHomeHeader(
             modifier = Modifier
                 .size(46.dp)
                 .align(Alignment.CenterEnd)
-                .velocityGlass(shape = CircleShape, shadow = 8.dp)
+                .velocityGlass(
+                    shape = CircleShape,
+                    borderColor = VelocityColors.GlassLine,
+                    shadow = 8.dp,
+                )
                 .clickable(role = Role.Button, onClick = onOpenSettings)
                 .semantics { contentDescription = "Open settings" }
                 .testTag("home-settings"),
@@ -428,7 +413,7 @@ private fun VelocityHomeHeader(
             Icon(
                 imageVector = Icons.Rounded.Settings,
                 contentDescription = null,
-                tint = VelocityColors.OnViolet,
+                tint = VelocityColors.Ink,
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -445,8 +430,8 @@ private data class VelocityHero(
 )
 
 /**
- * One slot of the exclusive hero rail: eyebrow, bold white title, lavender
- * script artist, then the cover card with its play button.
+ * One slot of the exclusive hero rail: eyebrow, bold title, indigo script
+ * artist, then the cover card with its play button.
  */
 @Composable
 private fun VelocityHeroColumn(hero: VelocityHero) {
@@ -457,7 +442,7 @@ private fun VelocityHeroColumn(hero: VelocityHero) {
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             letterSpacing = 1.1.sp,
-            color = Color.White.copy(alpha = 0.72f),
+            color = VelocityColors.InkSoft,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -469,14 +454,14 @@ private fun VelocityHeroColumn(hero: VelocityHero) {
             fontSize = 25.sp,
             lineHeight = 30.sp,
             letterSpacing = (-0.4).sp,
-            color = Color.White,
+            color = VelocityColors.Ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         VelocityWordmark(
             text = hero.script.ifBlank { "Velocity" },
             size = 25.sp,
-            color = VelocityColors.Lavender,
+            color = VelocityColors.Indigo,
         )
         Spacer(Modifier.height(12.dp))
         VelocityHeroCard(hero = hero)
@@ -578,7 +563,7 @@ private fun VelocitySectionLabel(text: String, modifier: Modifier = Modifier) {
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         letterSpacing = 0.9.sp,
-        color = VelocityColors.OnViolet,
+        color = VelocityColors.Indigo,
     )
 }
 

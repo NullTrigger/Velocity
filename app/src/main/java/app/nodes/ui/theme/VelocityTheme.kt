@@ -64,7 +64,7 @@ object VelocityColors {
 
     /** Neutral card surfaces on the white page. */
     val Card = Color(0xFFFFFFFF)
-    val CardLine = Color(0x12000000)
+    val CardLine = Color(0x14000000)
     val TagFill = Color(0x33FFFFFF)
     val ScrimTop = Color(0x66000000)
     val ScrimBottom = Color(0xCC000000)
