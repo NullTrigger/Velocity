@@ -65,6 +65,7 @@ import app.nodes.ui.components.Artwork
 import app.nodes.ui.components.sourceErrorMessage
 import app.nodes.ui.screens.player.PlayerViewModel
 import app.nodes.ui.theme.SpartialSans
+import app.nodes.ui.theme.TheSignatureFamily
 import app.nodes.ui.theme.VelocityColors
 import app.nodes.ui.theme.VelocityLightBars
 import app.nodes.ui.theme.VelocityWordmark
@@ -211,11 +212,11 @@ fun TrendingScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = stringResource(R.string.trending_title),
-                            fontFamily = SpartialSans,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 27.sp,
-                            lineHeight = 32.sp,
-                            letterSpacing = (-0.5).sp,
+                            fontFamily = TheSignatureFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 34.sp,
+                            lineHeight = 40.sp,
+                            letterSpacing = 0.sp,
                             color = VelocityColors.Ink,
                             textAlign = TextAlign.Center,
                             maxLines = 1,

@@ -5,12 +5,19 @@
 
 package app.nodes.ui.screens.sessions
 
-import androidx.compose.foundation.Image
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,6 +29,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,22 +39,25 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -54,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -62,29 +74,34 @@ import app.nodes.R
 import app.nodes.core.session.RoomStatus
 import app.nodes.core.session.RoomUiState
 import app.nodes.ui.components.BarCollapseOnScroll
-import app.nodes.ui.components.PageHeader
-import app.nodes.ui.components.PillButton
-import app.nodes.ui.components.PillStyle
-import app.nodes.ui.components.glass
 import app.nodes.ui.screens.onboarding.OnboardingAvatar
-import app.nodes.ui.theme.SpartialBlack
-import app.nodes.ui.theme.SpartialGrey
-import app.nodes.ui.theme.SpartialType
+import app.nodes.ui.screens.onboarding.OnboardingRules
+import app.nodes.ui.screens.onboarding.rememberAnimatorDisabled
+import app.nodes.ui.theme.SpartialSans
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityBrushFamily
+import app.nodes.ui.theme.VelocityColors
+import app.nodes.ui.theme.VelocityLightBars
+import app.nodes.ui.theme.VelocityScriptFamily
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
- * Sessions - listen together with friends.
+ * Sessions - the Listen Together playground.
  *
- * One screen covers both roles and both states. Out of a room it asks for two
- * things and offers two ways in: a name, and either a code plus Join or Create
- * Session. In a room it shows the same ticket to the host and to everyone who
- * joined it, because the room is the same room whichever end you hold: the
- * code is the invite, printed on the stub.
+ * Out of a room it is the playground: the profile avatar in the middle, every
+ * other bundled avatar orbiting it and the two ways in - Join and Create -
+ * pinned under the system. Join asks for the six-character room code in a
+ * small sheet; Create starts straight away under the profile name. Nothing is
+ * asked twice: the name and avatar were picked in onboarding and can be
+ * changed in Profile.
  *
- * The room code is typed, never linked - a code that has to survive being read
- * aloud over a chat app is a code that stays six characters.
+ * In a room it shows the same ticket to the host and to everyone who joined
+ * it, because the room is the same room whichever end you hold: the code is
+ * the invite, printed on the stub.
  */
 @Composable
 fun SessionsScreen(
@@ -108,7 +125,7 @@ fun SessionsScreen(
             text = {
                 Text(
                     text = stringResource(R.string.sessions_consent_body),
-                    color = SpartialGrey,
+                    color = Color(0xFF9EA0A8),
                 )
             },
             confirmButton = {
@@ -118,7 +135,7 @@ fun SessionsScreen(
             },
             dismissButton = {
                 TextButton(onClick = viewModel::dismissConnect) {
-                    Text(stringResource(R.string.sessions_consent_decline), color = SpartialGrey)
+                    Text(stringResource(R.string.sessions_consent_decline), color = Color(0xFF9EA0A8))
                 }
             },
             shape = RoundedCornerShape(28.dp),
@@ -127,20 +144,200 @@ fun SessionsScreen(
 
     val inRoom = state.status == RoomStatus.IN_ROOM && state.code.isNotBlank()
 
-    Column(
+    VelocityLightBars()
+
+    if (inRoom) {
+        RoomView(
+            state = state,
+            name = name,
+            onLeave = viewModel::leave,
+            onApprove = viewModel::approve,
+            onDecline = viewModel::decline,
+            onClearNotice = viewModel::clearNotice,
+        )
+        return
+    }
+
+    var joinOpen by remember { mutableStateOf(false) }
+
+    Box(
         Modifier
             .fillMaxSize()
-            .background(SpartialBlack)
-            .imePadding(),
+            .background(VelocityColors.Page),
     ) {
-        PageHeader(
-            title = stringResource(R.string.sessions_title),
-            subtitle = stringResource(R.string.sessions_subtitle),
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .imePadding(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = stringResource(R.string.sessions_playground_title),
+                fontFamily = VelocityScriptFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = 46.sp,
+                lineHeight = 58.sp,
+                color = VelocityColors.Indigo,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                // The playground: your chosen avatar at the centre and every
+                // other bundled avatar orbiting it. Each id appears once.
+                AvatarOrbit(centerAvatarId = avatarId)
+            }
+
+            state.notice?.let { message ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 10.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(VelocityColors.PageSoft)
+                        .clickable(onClick = viewModel::clearNotice)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = message,
+                        fontFamily = SpartialSans,
+                        fontSize = 13.sp,
+                        color = VelocityColors.Ink,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(R.string.sessions_dismiss),
+                        fontFamily = SpartialSans,
+                        fontSize = 12.sp,
+                        color = VelocityColors.InkSoft,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 28.dp)
+                    .padding(bottom = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PlaygroundButton(
+                    label = stringResource(R.string.sessions_join),
+                    onClick = { joinOpen = true },
+                    solid = true,
+                    modifier = Modifier.weight(1f),
+                )
+                PlaygroundButton(
+                    label = stringResource(R.string.sessions_create),
+                    onClick = viewModel::create,
+                    solid = false,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    if (joinOpen) {
+        AlertDialog(
+            onDismissRequest = { joinOpen = false },
+            containerColor = Color(0xFF15171B),
+            title = {
+                Text(stringResource(R.string.sessions_join_title), color = SpartialWhite)
+            },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.sessions_join_body),
+                        color = Color(0xFF9EA0A8),
+                        style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    PillField(
+                        value = code,
+                        onValueChange = viewModel::setCode,
+                        placeholder = stringResource(R.string.sessions_code_placeholder),
+                        imeAction = ImeAction.Done,
+                        onDone = {
+                            joinOpen = false
+                            viewModel.join()
+                        },
+                        letterSpacing = 4.sp,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        joinOpen = false
+                        viewModel.join()
+                    },
+                ) {
+                    Text(stringResource(R.string.sessions_join), color = SpartialWhite)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { joinOpen = false }) {
+                    Text(stringResource(R.string.sessions_dismiss), color = Color(0xFF9EA0A8))
+                }
+            },
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}
+
+/**
+ * The room. A light page holding the ticket, the leave control, the host's
+ * door list and the one-line role hint.
+ */
+@Composable
+private fun RoomView(
+    state: RoomUiState,
+    name: String,
+    onLeave: () -> Unit,
+    onApprove: (String) -> Unit,
+    onDecline: (String) -> Unit,
+    onClearNotice: () -> Unit,
+) {
+    val listState = rememberLazyListState()
+    BarCollapseOnScroll(listState)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(VelocityColors.Page),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.sessions_title),
+            fontFamily = VelocityScriptFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 42.sp,
+            lineHeight = 52.sp,
+            color = VelocityColors.Indigo,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(top = 8.dp),
+        )
+        Text(
+            text = stringResource(R.string.sessions_subtitle),
+            fontFamily = SpartialSans,
+            fontSize = 14.sp,
+            color = VelocityColors.InkSoft,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 6.dp),
         )
 
-        // The bar's scroll contract, as on every tab that scrolls.
-        val listState = rememberLazyListState()
-        BarCollapseOnScroll(listState)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -153,125 +350,226 @@ fun SessionsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item(key = "notice") {
-                state.notice?.let { message ->
+            state.notice?.let { message ->
+                item(key = "notice") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(SpartialWhite.copy(alpha = 0.08f))
-                            .clickable(onClick = viewModel::clearNotice)
+                            .background(VelocityColors.PageSoft)
+                            .clickable(onClick = onClearNotice)
                             .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = SpartialWhite,
+                            fontFamily = SpartialSans,
+                            fontSize = 13.sp,
+                            color = VelocityColors.Ink,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             text = stringResource(R.string.sessions_dismiss),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = SpartialGrey,
+                            fontFamily = SpartialSans,
+                            fontSize = 12.sp,
+                            color = VelocityColors.InkSoft,
                         )
                     }
                 }
             }
 
-            if (inRoom) {
-                item(key = "ticket") {
-                    SessionTicket(state = state, avatarId = avatarId, name = name)
-                }
+            item(key = "ticket") {
+                SessionTicket(state = state, name = name)
+            }
 
-                item(key = "leave") {
-                    PillButton(
-                        text = stringResource(
-                            if (state.isHost) R.string.sessions_stop else R.string.sessions_leave_session,
-                        ),
-                        onClick = viewModel::leave,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
+            item(key = "leave") {
+                PlaygroundButton(
+                    label = stringResource(
+                        if (state.isHost) R.string.sessions_stop else R.string.sessions_leave_session,
+                    ),
+                    onClick = onLeave,
+                    solid = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                )
+            }
+
+            if (state.isHost && state.pending.isNotEmpty()) {
+                item(key = "pending") {
+                    PendingCard(
+                        names = state.pending.map { it.username },
+                        onApprove = { index -> onApprove(state.pending[index].userId) },
+                        onDecline = { index -> onDecline(state.pending[index].userId) },
                     )
                 }
+            }
 
-                if (state.isHost && state.pending.isNotEmpty()) {
-                    item(key = "pending") {
-                        PendingCard(
-                            names = state.pending.map { it.username },
-                            onApprove = { index -> viewModel.approve(state.pending[index].userId) },
-                            onDecline = { index -> viewModel.decline(state.pending[index].userId) },
-                        )
-                    }
-                }
-
-                item(key = "role-hint") {
-                    Text(
-                        text = stringResource(
-                            if (state.isHost) R.string.sessions_host_hint else R.string.sessions_guest_hint,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SpartialGrey,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            } else {
-                item(key = "art") {
-                    // The three listeners. Decorative: the name field right
-                    // below says who you are in the room.
-                    Image(
-                        painter = painterResource(R.drawable.sessions_group),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(190.dp),
-                    )
-                }
-
-                item(key = "name") {
-                    PillField(
-                        value = name,
-                        onValueChange = viewModel::setName,
-                        placeholder = stringResource(R.string.sessions_name_placeholder),
-                        avatarId = avatarId,
-                        imeAction = ImeAction.Next,
-                    )
-                }
-
-                item(key = "code-join") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PillField(
-                            value = code,
-                            onValueChange = viewModel::setCode,
-                            placeholder = stringResource(R.string.sessions_code_placeholder),
-                            imeAction = ImeAction.Done,
-                            onDone = viewModel::join,
-                            letterSpacing = 4.sp,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        PillButton(
-                            text = stringResource(R.string.sessions_join),
-                            onClick = viewModel::join,
-                        )
-                    }
-                }
-
-                item(key = "create") {
-                    PillButton(
-                        text = stringResource(R.string.sessions_create),
-                        onClick = viewModel::create,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                    )
-                }
+            item(key = "role-hint") {
+                Text(
+                    text = stringResource(
+                        if (state.isHost) R.string.sessions_host_hint else R.string.sessions_guest_hint,
+                    ),
+                    fontFamily = SpartialSans,
+                    fontSize = 13.sp,
+                    color = VelocityColors.InkSoft,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
 }
+
+/**
+ * The two ways into a room, as drawn in the reference: a solid indigo pill
+ * for Join and a white pill with an ink outline for Create. The label wears the
+ * brush face, so both read as the same hand-drawn pair.
+ */
+@Composable
+private fun PlaygroundButton(
+    label: String,
+    onClick: () -> Unit,
+    solid: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier = modifier
+            .height(64.dp)
+            .clip(shape)
+            .background(if (solid) VelocityColors.Indigo else VelocityColors.Page)
+            .border(1.5.dp, if (solid) Color.Transparent else VelocityColors.Ink, shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            fontFamily = VelocityBrushFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 29.sp,
+            lineHeight = 34.sp,
+            color = if (solid) Color.White else VelocityColors.Ink,
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/**
+ * The Sessions playground: the listener's chosen avatar sits at the centre and
+ * every other bundled avatar orbits it on two faint rings, like planets round
+ * a sun. Each avatar id is drawn exactly once - the centre is excluded from
+ * the orbiters - and the whole system stops moving when the system animation
+ * scale is off.
+ */
+@Composable
+private fun AvatarOrbit(
+    centerAvatarId: Int,
+    modifier: Modifier = Modifier,
+) {
+    val orbiters = remember(centerAvatarId) {
+        (OnboardingRules.MIN_AVATAR..OnboardingRules.MAX_AVATAR).filter { it != centerAvatarId }
+    }
+    val outer = orbiters.chunked(ORBIT_GROUP).getOrElse(0) { emptyList() }
+    val inner = orbiters.chunked(ORBIT_GROUP).getOrElse(1) { emptyList() }
+
+    val reduceMotion = rememberAnimatorDisabled()
+    val transition = rememberInfiniteTransition(label = "avatarOrbit")
+    val outerSpin by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(OUTER_PERIOD_MS, easing = LinearEasing)),
+        label = "outerSpin",
+    )
+    val innerSpin by transition.animateFloat(
+        initialValue = 360f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(tween(INNER_PERIOD_MS, easing = LinearEasing)),
+        label = "innerSpin",
+    )
+    val outerAngle = if (reduceMotion) 0f else outerSpin
+    val innerAngle = if (reduceMotion) 0f else innerSpin
+
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center,
+    ) {
+        val widthPx = constraints.maxWidth
+        val heightPx = constraints.maxHeight
+        val density = LocalDensity.current
+        val outerAvatar = 72.dp
+        val innerAvatar = 54.dp
+        val centerAvatar = 88.dp
+        val outerAvatarPx = with(density) { outerAvatar.toPx() }
+        val innerAvatarPx = with(density) { innerAvatar.toPx() }
+        val centerAvatarPx = with(density) { centerAvatar.toPx() }
+
+        // Radii are derived from the box so nothing clips: the outer ring sits
+        // one avatar radius inside the short side, and the inner ring is
+        // pushed out only as far as it must be to clear the centre avatar.
+        val outerRadius = (minOf(widthPx, heightPx) / 2f - outerAvatarPx / 2f)
+        val innerMin = centerAvatarPx / 2f + innerAvatarPx / 2f
+        val innerMax = outerRadius - innerAvatarPx / 2f - outerAvatarPx / 2f
+        val innerRadius = if (innerMax > innerMin) {
+            (innerMin + innerMax) / 2f
+        } else {
+            innerMin
+        }
+
+        Canvas(Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            drawCircle(
+                color = RingColor,
+                radius = outerRadius,
+                center = center,
+                style = Stroke(width = 1.5.dp.toPx()),
+            )
+            drawCircle(
+                color = RingColor,
+                radius = innerRadius,
+                center = center,
+                style = Stroke(width = 1.5.dp.toPx()),
+            )
+        }
+
+        OnboardingAvatar(
+            id = centerAvatarId,
+            diameter = centerAvatar,
+            contentDescription = stringResource(R.string.sessions_you_avatar),
+        )
+
+        outer.forEachIndexed { index, id ->
+            val step = 360f / outer.size
+            val rad = Math.toRadians((outerAngle + index * step).toDouble())
+            val x = widthPx / 2f + (cos(rad) * outerRadius).toFloat() - outerAvatarPx / 2f
+            val y = heightPx / 2f + (sin(rad) * outerRadius).toFloat() - outerAvatarPx / 2f
+            OnboardingAvatar(
+                id = id,
+                diameter = outerAvatar,
+                modifier = Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) },
+            )
+        }
+
+        inner.forEachIndexed { index, id ->
+            val step = 360f / inner.size
+            // Half a step of phase keeps the inner planets between the outer
+            // ones instead of lining up behind them.
+            val rad = Math.toRadians((innerAngle + 180f / inner.size + index * step).toDouble())
+            val x = widthPx / 2f + (cos(rad) * innerRadius).toFloat() - innerAvatarPx / 2f
+            val y = heightPx / 2f + (sin(rad) * innerRadius).toFloat() - innerAvatarPx / 2f
+            OnboardingAvatar(
+                id = id,
+                diameter = innerAvatar,
+                modifier = Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) },
+            )
+        }
+    }
+}
+
+private const val ORBIT_GROUP = 4
+private const val OUTER_PERIOD_MS = 60_000
+private const val INNER_PERIOD_MS = 44_000
+private val RingColor = Color(0xFFE6E3F7)
 
 /**
  * The ticket. Same card for the host and for everyone who joined with the code,
@@ -281,7 +579,6 @@ fun SessionsScreen(
 @Composable
 private fun SessionTicket(
     state: RoomUiState,
-    avatarId: Int,
     name: String,
 ) {
     val hostName = state.hostName.ifBlank { name }
@@ -293,6 +590,7 @@ private fun SessionTicket(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .shadow(10.dp, RoundedCornerShape(30.dp), clip = false, ambientColor = VelocityColors.Shadow, spotColor = VelocityColors.Shadow)
             .background(SpartialWhite, RoundedCornerShape(30.dp))
             .padding(horizontal = 16.dp),
     ) {
@@ -310,9 +608,10 @@ private fun SessionTicket(
         Text(
             text = stringResource(R.string.sessions_ticket_title, hostName),
             style = TextStyle(
-                fontFamily = SpartialType.rowTitle.fontFamily,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 20.sp,
+                fontFamily = VelocityScriptFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = 28.sp,
+                lineHeight = 34.sp,
                 color = TicketInk,
             ),
             maxLines = 2,
@@ -332,20 +631,19 @@ private fun SessionTicket(
         Spacer(Modifier.height(10.dp))
         Text(
             text = stringResource(R.string.sessions_ticket_playing),
-            style = MaterialTheme.typography.labelMedium,
+            fontFamily = SpartialSans,
             fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
             color = TicketLabelColor,
         )
         Spacer(Modifier.height(2.dp))
         Text(
             text = track?.let { "${it.title}${if (it.artist.isBlank()) "" else " (${it.artist})"}" }
                 ?: stringResource(R.string.sessions_ticket_none),
-            style = TextStyle(
-                fontFamily = SpartialType.rowTitle.fontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp,
-                color = TicketInk,
-            ),
+            fontFamily = SpartialSans,
+            fontWeight = FontWeight.Bold,
+            fontSize = 17.sp,
+            color = TicketInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -356,13 +654,11 @@ private fun SessionTicket(
             text = state.code,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
-            style = TextStyle(
-                fontFamily = SpartialType.rowTitle.fontFamily,
-                fontWeight = FontWeight.Black,
-                fontSize = 26.sp,
-                letterSpacing = 6.sp,
-                color = TicketInk,
-            ),
+            fontFamily = SpartialSans,
+            fontWeight = FontWeight.Black,
+            fontSize = 26.sp,
+            letterSpacing = 6.sp,
+            color = TicketInk,
         )
         Spacer(Modifier.height(8.dp))
         TicketBarcode(code = state.code, modifier = Modifier.fillMaxWidth().height(48.dp))
@@ -397,7 +693,7 @@ private fun Perforation() {
                 .offset(x = (-11).dp)
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(SpartialBlack),
+                .background(VelocityColors.Page),
         )
         Box(
             Modifier
@@ -405,7 +701,7 @@ private fun Perforation() {
                 .offset(x = 11.dp)
                 .size(22.dp)
                 .clip(CircleShape)
-                .background(SpartialBlack),
+                .background(VelocityColors.Page),
         )
     }
 }
@@ -448,7 +744,7 @@ private fun barcodeModules(code: String): List<Int> {
     return out
 }
 
-/** The grey pill the reference uses for both typed fields. */
+/** The grey pill the reference uses for the typed room code. */
 @Composable
 private fun PillField(
     value: String,
@@ -457,7 +753,6 @@ private fun PillField(
     imeAction: ImeAction,
     modifier: Modifier = Modifier,
     onDone: (() -> Unit)? = null,
-    avatarId: Int? = null,
     letterSpacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
 ) {
     Box(
@@ -465,57 +760,42 @@ private fun PillField(
             .fillMaxWidth()
             .height(52.dp)
             .clip(RoundedCornerShape(26.dp))
-            .background(Color(0xFF6E6E73))
+            .background(Color(0xFF2A2C33))
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            if (avatarId != null) {
-                OnboardingAvatar(
-                    id = avatarId,
-                    diameter = 30.dp,
-                    contentDescription = stringResource(R.string.sessions_you_avatar),
-                )
-                Spacer(Modifier.width(10.dp))
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-                textStyle = TextStyle(
-                    fontFamily = SpartialType.rowTitle.fontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 16.sp,
-                    letterSpacing = letterSpacing,
-                    color = SpartialWhite,
-                ),
-                cursorBrush = SolidColor(SpartialWhite),
-                keyboardOptions = KeyboardOptions(imeAction = imeAction, autoCorrectEnabled = false),
-                // Only a field with an action overrides the keyboard: "Next"
-                // on the name field must move focus, not create a room the
-                // moment a listener finishes typing their name.
-                keyboardActions = onDone?.let { done ->
-                    KeyboardActions(onDone = { done() })
-                } ?: KeyboardActions(),
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = placeholder,
-                                style = TextStyle(
-                                    fontFamily = SpartialType.rowTitle.fontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 16.sp,
-                                    color = Color(0xFFE2E2E7),
-                                ),
-                            )
-                        }
-                        inner()
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            textStyle = TextStyle(
+                fontFamily = SpartialSans,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 18.sp,
+                letterSpacing = letterSpacing,
+                color = SpartialWhite,
+            ),
+            cursorBrush = SolidColor(SpartialWhite),
+            keyboardOptions = KeyboardOptions(imeAction = imeAction, autoCorrectEnabled = false),
+            keyboardActions = onDone?.let { done ->
+                KeyboardActions(onDone = { done() })
+            } ?: KeyboardActions(),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            fontFamily = SpartialSans,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp,
+                            color = Color(0xFF9EA0A8),
+                        )
                     }
-                },
-            )
-        }
+                    inner()
+                }
+            },
+        )
     }
 }
 
@@ -529,13 +809,15 @@ private fun PendingCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .glass(RoundedCornerShape(20.dp), scrim = 0.2f)
+            .background(VelocityColors.PageSoft, RoundedCornerShape(20.dp))
             .padding(14.dp),
     ) {
         Text(
             text = stringResource(R.string.sessions_pending),
-            style = MaterialTheme.typography.labelMedium,
-            color = SpartialGrey,
+            fontFamily = SpartialSans,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = VelocityColors.InkSoft,
         )
         names.forEachIndexed { index, who ->
             Row(
@@ -546,23 +828,53 @@ private fun PendingCard(
             ) {
                 Text(
                     text = who,
-                    style = SpartialType.rowTitle,
-                    color = SpartialWhite,
+                    fontFamily = SpartialSans,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 16.sp,
+                    color = VelocityColors.Ink,
                     modifier = Modifier.weight(1f),
                 )
-                PillButton(
-                    text = stringResource(R.string.sessions_approve),
+                PendingAction(
+                    label = stringResource(R.string.sessions_approve),
                     onClick = { onApprove(index) },
-                    style = PillStyle.Glass,
+                    solid = true,
                 )
-                Spacer(Modifier.width(8.dp))
-                PillButton(
-                    text = stringResource(R.string.sessions_decline),
+                Spacer(Modifier.width(6.dp))
+                PendingAction(
+                    label = stringResource(R.string.sessions_decline),
                     onClick = { onDecline(index) },
-                    style = PillStyle.Glass,
+                    solid = false,
                 )
             }
         }
+    }
+}
+
+/** The small allow/block pills beside a waiting listener. */
+@Composable
+private fun PendingAction(
+    label: String,
+    onClick: () -> Unit,
+    solid: Boolean,
+) {
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .height(34.dp)
+            .clip(shape)
+            .background(if (solid) VelocityColors.Indigo else VelocityColors.Page)
+            .border(1.dp, if (solid) Color.Transparent else VelocityColors.Ink, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            fontFamily = SpartialSans,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+            color = if (solid) Color.White else VelocityColors.Ink,
+        )
     }
 }
 
@@ -570,8 +882,9 @@ private fun PendingCard(
 private fun TicketLabel(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyMedium,
+        fontFamily = SpartialSans,
         fontWeight = FontWeight.SemiBold,
+        fontSize = 13.sp,
         color = TicketLabelColor,
     )
 }

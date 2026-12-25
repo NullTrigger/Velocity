@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -143,6 +144,7 @@ fun PageHeader(
     subtitle: String? = null,
     back: (() -> Unit)? = null,
     actions: @Composable (() -> Unit)? = null,
+    titleStyle: TextStyle? = null,
 ) {
     Column(
         modifier = modifier
@@ -159,7 +161,7 @@ fun PageHeader(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineLarge,
+                style = titleStyle ?: MaterialTheme.typography.headlineLarge,
                 color = SpartialWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

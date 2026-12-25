@@ -116,9 +116,12 @@
 
     <!-- Sessions -->
     <string name="sessions_title">Sessions</string>
+    <string name="sessions_playground_title">Playground</string>
     <string name="sessions_subtitle">Listen Together.</string>
-    <string name="sessions_create">Create Session</string>
+    <string name="sessions_create">Create</string>
     <string name="sessions_join">Join</string>
+    <string name="sessions_join_title">Join a session</string>
+    <string name="sessions_join_body">Type the room code the host shared with you.</string>
     <string name="sessions_name_placeholder">Yourname</string>
     <string name="sessions_code_placeholder">Roomcode</string>
     <string name="sessions_you_avatar">Your avatar in this room</string>

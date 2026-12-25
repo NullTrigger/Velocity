@@ -1798,7 +1798,7 @@ private fun ControlsActionRow(
         Box(
             modifier = Modifier
                 .liquidGlassTouch(lyricsTouch)
-                .size(44.dp)
+                .size(43.dp)
                 .liquidGlass(
                     rememberGlassBlur(hazeState),
                     CircleShape,
@@ -1823,14 +1823,14 @@ private fun ControlsActionRow(
                 imageVector = Icons.Rounded.FormatQuote,
                 contentDescription = null,
                 tint = SpartialWhite,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(19.dp),
             )
         }
         Box(
             modifier = Modifier
                 .liquidGlassTouch(capsuleTouch)
-                .width(180.dp)
-                .height(44.dp)
+                .width(139.dp)
+                .height(43.dp)
                 .liquidGlass(
                     rememberGlassBlur(hazeState),
                     CircleShape,
@@ -1901,7 +1901,7 @@ private fun ControlsActionRow(
                 imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
                 contentDescription = null,
                 tint = SpartialWhite,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(21.dp),
             )
         }
     }
@@ -1992,7 +1992,7 @@ private fun DockAction(
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(43.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             // The label lives on the button, not on the icon: a clickable
@@ -2005,7 +2005,7 @@ private fun DockAction(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(19.dp),
         )
     }
 }

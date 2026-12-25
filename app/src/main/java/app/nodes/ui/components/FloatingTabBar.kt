@@ -67,12 +67,12 @@ data class BottomNavItem(
  */
 val LocalBarCompact = compositionLocalOf { false }
 
-/** Dock geometry, matched to the reference: 60dp circles, 60dp pill, 10dp gaps. */
-private val DockHeight = 60.dp
-private val DockGap = 10.dp
-private val DockInset = 16.dp
-private val DockBottom = 12.dp
-private val DockGlyph = 27.dp
+/** Dock geometry, matched to the reference: compact 50dp circles & pill, tight gaps. */
+private val DockHeight = 50.dp
+private val DockGap = 8.dp
+private val DockInset = 20.dp
+private val DockBottom = 16.dp
+private val DockGlyph = 23.dp
 private val MiniPlayerGap = 8.dp
 
 /**
@@ -240,7 +240,7 @@ private fun DockTab(
     )
     Box(
         modifier = Modifier
-            .size(52.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .clickable(
                 interactionSource = interaction,

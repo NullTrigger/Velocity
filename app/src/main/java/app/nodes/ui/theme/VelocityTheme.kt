@@ -55,12 +55,28 @@ object VelocityColors {
     val IndigoBright = Color(0xFF4A44C9)
     val IndigoSoft = Color(0xFFEDEDFA)
 
-    /** Frosted glass: white film, hairline, soft shadow. */
-    val GlassTop = Color(0xD9FFFFFF)
-    val GlassBottom = Color(0xA8FFFFFF)
-    val GlassBorder = Color(0xB8FFFFFF)
+    /**
+     * The black Sessions page: white type, indigo accent and dark frosted
+     * glass for every floating control. The light reference sheets keep their
+     * tokens untouched, so the two surfaces coexist.
+     */
+    val PageDark = Color(0xFF050505)
+    val InkWhite = Color(0xFFF5F5F7)
+    val InkWhiteSoft = Color(0xFF9EA0A8)
+    val InkWhiteFaint = Color(0xFF6A6C74)
+
+    /** Dark frosted glass: the film, hairline and shadow over the black page. */
+    val GlassDarkTop = Color(0x26FFFFFF)
+    val GlassDarkBottom = Color(0x0FFFFFFF)
+    val GlassDarkBorder = Color(0x33FFFFFF)
+    val GlassDarkLine = Color(0x2BFFFFFF)
+
+    /** Frosted glass: ultra-translucent white film for liquid glass/glassmorphism effect. */
+    val GlassTop = Color(0xF2FFFFFF)
+    val GlassBottom = Color(0xC4FFFFFF)
+    val GlassBorder = Color(0xD9FFFFFF)
     val GlassLine = Color(0x14000000)
-    val Shadow = Color(0x26000000)
+    val Shadow = Color(0x40000000)
 
     /** Neutral card surfaces on the white page. */
     val Card = Color(0xFFFFFFFF)
@@ -85,6 +101,9 @@ val VelocityScriptFamily = FontFamily(Font(R.font.velocity_script, FontWeight.No
 
 /** Heavier brush face for the onboarding wordmark (Yellowtail, Apache-2.0). */
 val VelocityBrushFamily = FontFamily(Font(R.font.velocity_brush, FontWeight.Normal))
+
+/** Signature display face for the Sessions and Trending screen headings. */
+val TheSignatureFamily = FontFamily(Font(R.font.thesignature, FontWeight.Normal))
 
 /**
  * The neon script logo from the reference: "Velocity" as a hollow white
@@ -184,10 +203,11 @@ fun VelocitySplashWordmark(
 }
 
 /**
- * One frosted-glass surface: soft shadow, white film gradient, hairline, fully
- * clipped to [shape]. A gradient rather than a blur so it renders identically
- * from API 26 up; where a real backdrop exists the caller can layer its own
- * haze behind this.
+ * One frosted-glass surface: soft shadow, white film gradient with enhanced
+ * translucency, hairline border, fully clipped to [shape]. Creates liquid
+ * glass/glassmorphism effect matching the reference design. Uses blur on
+ * API 31+ for true frosted glass, falls back to enhanced translucency gradient
+ * on older devices.
  */
 fun Modifier.velocityGlass(
     shape: Shape = CircleShape,
@@ -195,7 +215,7 @@ fun Modifier.velocityGlass(
     bottom: Color = VelocityColors.GlassBottom,
     borderColor: Color = VelocityColors.GlassBorder,
     borderWidth: Dp = 1.dp,
-    shadow: Dp = 14.dp,
+    shadow: Dp = 18.dp,
 ): Modifier = this
     .shadow(
         elevation = shadow,
@@ -203,6 +223,13 @@ fun Modifier.velocityGlass(
         clip = false,
         ambientColor = VelocityColors.Shadow,
         spotColor = VelocityColors.Shadow,
+    )
+    .then(
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            Modifier.blur(radius = 20.dp, edgeTreatment = androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
+        } else {
+            Modifier
+        }
     )
     .clip(shape)
     .background(Brush.verticalGradient(listOf(top, bottom)), shape)
