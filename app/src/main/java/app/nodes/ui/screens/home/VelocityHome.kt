@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -366,9 +367,8 @@ private fun VelocityHomeHeader(
             modifier = Modifier
                 .size(48.dp)
                 .align(Alignment.CenterStart)
-                .clip(CircleShape)
-                .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape)
-                .background(VelocityColors.PageSoft),
+                .background(VelocityColors.PageSoft, CircleShape)
+                .border(1.5.dp, Color.White.copy(alpha = 0.85f), CircleShape),
         ) {
             Image(
                 painter = painterResource(avatarDrawableFor(avatarId)),
@@ -584,7 +584,7 @@ private fun VelocityBlastCard(card: VelocityCard) {
     Column(
         modifier = Modifier
             .width(176.dp)
-            .height(198.dp)
+            .heightIn(min = 198.dp)
             .shadow(
                 elevation = 8.dp,
                 shape = shape,
@@ -644,6 +644,7 @@ private fun VelocityBlastCard(card: VelocityCard) {
                 fontFamily = SpartialSans,
                 fontWeight = FontWeight.Medium,
                 fontSize = 9.sp,
+                lineHeight = 12.sp,
                 letterSpacing = 0.8.sp,
                 color = VelocityColors.InkFaint,
                 maxLines = 1,
@@ -655,6 +656,7 @@ private fun VelocityBlastCard(card: VelocityCard) {
             fontFamily = SpartialSans,
             fontWeight = FontWeight.SemiBold,
             fontSize = 15.sp,
+            lineHeight = 20.sp,
             color = VelocityColors.Ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -665,6 +667,7 @@ private fun VelocityBlastCard(card: VelocityCard) {
             fontFamily = SpartialSans,
             fontWeight = FontWeight.Normal,
             fontSize = 11.sp,
+            lineHeight = 15.sp,
             color = VelocityColors.InkSoft,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

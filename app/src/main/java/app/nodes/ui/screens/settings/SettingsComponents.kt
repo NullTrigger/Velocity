@@ -73,7 +73,7 @@ fun SettingsScaffold(
             .fillMaxSize()
             .background(VelocityColors.Page),
     ) {
-        PageHeader(title = title, subtitle = subtitle, back = onBack)
+        PageHeader(title = title, subtitle = subtitle, back = onBack, light = true)
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 4.dp, bottom = 40.dp),

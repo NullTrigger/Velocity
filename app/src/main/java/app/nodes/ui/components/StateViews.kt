@@ -43,6 +43,7 @@ import app.nodes.core.model.SourceErrorType
 import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialType
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 
 /** Friendly empty state used by every redesigned screen. */
 @Composable
@@ -52,6 +53,7 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    light: Boolean = false,
 ) {
     Column(
         modifier = modifier
@@ -63,13 +65,13 @@ fun EmptyState(
         Text(
             text = title,
             style = SpartialType.sectionTitle,
-            color = SpartialWhite,
+            color = if (light) VelocityColors.Ink else SpartialWhite,
             textAlign = TextAlign.Center,
         )
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
-            color = SpartialGrey,
+            color = if (light) VelocityColors.InkSoft else SpartialGrey,
             textAlign = TextAlign.Center,
         )
         if (actionLabel != null && onAction != null) {
@@ -78,6 +80,7 @@ fun EmptyState(
                 text = actionLabel,
                 onClick = onAction,
                 style = PillStyle.Glass,
+                light = light,
             )
         }
     }

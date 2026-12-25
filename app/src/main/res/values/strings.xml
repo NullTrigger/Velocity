@@ -663,6 +663,7 @@
     <string name="library_pins">Pins</string>
     <string name="library_playlists_section">Playlists</string>
     <string name="library_recently_added">Recently Added</string>
+    <string name="library_recent_tab">Recent</string>
     <string name="library_artists">Artists</string>
     <string name="library_search">Search library</string>
     <string name="library_all_songs">All songs</string>

@@ -46,6 +46,7 @@ import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialGreyDim
 import app.nodes.ui.theme.SpartialType
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 
 /**
  * The list row used by Search, Library, Queue and detail screens.
@@ -74,7 +75,14 @@ fun SongRow(
     supportingText: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     menu: (@Composable () -> Unit)? = null,
+    light: Boolean = false,
 ) {
+    val titleColor = when {
+        active -> activeTint
+        light -> VelocityColors.Ink
+        else -> SpartialWhite
+    }
+    val metaColor = if (light) VelocityColors.InkSoft else SpartialGrey
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -109,7 +117,13 @@ fun SongRow(
                     Text(
                         text = position.toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (active) activeTint else SpartialGreyDim,
+                        color = if (active) {
+                            activeTint
+                        } else if (light) {
+                            VelocityColors.InkFaint
+                        } else {
+                            SpartialGreyDim
+                        },
                     )
                 }
             }
@@ -127,14 +141,14 @@ fun SongRow(
             Text(
                 text = track.title,
                 style = SpartialType.rowTitle,
-                color = if (active) activeTint else SpartialWhite,
+                color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = supportingText ?: track.artist,
                 style = SpartialType.rowMeta,
-                color = SpartialGrey,
+                color = metaColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -151,6 +165,7 @@ fun SongRow(
                     contentDescription = description,
                     enabled = downloadEnabled,
                     onClick = { onDownload?.invoke() },
+                    tint = metaColor,
                 )
             }
             if (showStar) {
@@ -161,7 +176,11 @@ fun SongRow(
                     ),
                     enabled = onToggleLike != null,
                     onClick = { onToggleLike?.invoke() },
-                    tint = if (isLiked) SpartialWhite else SpartialGrey,
+                    tint = when {
+                        isLiked && light -> VelocityColors.Indigo
+                        isLiked -> SpartialWhite
+                        else -> metaColor
+                    },
                 )
             }
             if (menu != null) {

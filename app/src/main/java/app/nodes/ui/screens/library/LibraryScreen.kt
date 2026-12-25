@@ -65,18 +65,15 @@ import app.nodes.ui.components.SongRow
 import app.nodes.ui.components.TrackMenuButton
 import app.nodes.ui.components.trackSupportingLine
 import app.nodes.ui.screens.player.PlayerViewModel
-import app.nodes.ui.theme.SpartialBlack
-import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialSpacing
 import app.nodes.ui.theme.SpartialType
-import app.nodes.ui.theme.SpartialWhite
 import app.nodes.ui.theme.VelocityColors
 import app.nodes.ui.theme.VelocityLightBars
 
 private enum class LibraryTab(val labelRes: Int) {
     PLAYLISTS(R.string.library_playlists_section),
     LIKED(R.string.library_liked),
-    RECENT(R.string.library_recently_added),
+    RECENT(R.string.library_recent_tab),
     ARTISTS(R.string.library_artists),
 }
 
@@ -125,6 +122,7 @@ fun LibraryScreen(
                 state.playlists.size,
                 state.allTracks.size,
             ),
+            light = true,
         )
 
         SearchField(
@@ -137,6 +135,7 @@ fun LibraryScreen(
                 end = SpartialSpacing.gutter,
                 top = 12.dp,
             ),
+            light = true,
         )
 
         SegmentedFilter(
@@ -144,6 +143,8 @@ fun LibraryScreen(
             selectedIndex = tabIndex,
             onSelect = { tabIndex = it },
             modifier = Modifier.padding(horizontal = SpartialSpacing.gutter, vertical = 10.dp),
+            light = true,
+            fill = true,
         )
 
         // The bar's scroll contract, as on every tab that scrolls.
@@ -172,6 +173,7 @@ fun LibraryScreen(
                                 text = stringResource(R.string.library_new_playlist),
                                 onClick = { showCreate = true },
                                 icon = Icons.Rounded.Add,
+                                light = true,
                             )
                         }
                     }
@@ -191,12 +193,16 @@ fun LibraryScreen(
                                 } else {
                                     stringResource(R.string.library_empty_search, query)
                                 },
+                                light = true,
                             )
                         }
                     } else {
                         if (pinned.isNotEmpty()) {
                             item(key = "pins-head") {
-                                SectionHeader(title = stringResource(R.string.library_pins))
+                                SectionHeader(
+                                    title = stringResource(R.string.library_pins),
+                                    light = true,
+                                )
                             }
                             item(key = "pins") {
                                 LazyRow(
@@ -222,7 +228,10 @@ fun LibraryScreen(
                         }
 
                         item(key = "playlists-head") {
-                            SectionHeader(title = stringResource(R.string.library_playlists_section))
+                            SectionHeader(
+                                title = stringResource(R.string.library_playlists_section),
+                                light = true,
+                            )
                         }
                         items(
                             items = playlists.chunked(2),
@@ -257,6 +266,7 @@ fun LibraryScreen(
                             subtitle = stringResource(R.string.tracks_count, liked.size),
                             onClick = onOpenSongs,
                             actionLabel = stringResource(R.string.library_all_songs),
+                            light = true,
                         )
                     }
                     if (liked.isEmpty()) {
@@ -268,6 +278,7 @@ fun LibraryScreen(
                                 } else {
                                     stringResource(R.string.library_empty_search, query)
                                 },
+                                light = true,
                             )
                         }
                     } else {
@@ -289,6 +300,7 @@ fun LibraryScreen(
                         SectionHeader(
                             title = stringResource(R.string.library_recently_added),
                             subtitle = stringResource(R.string.tracks_count, recent.size),
+                            light = true,
                         )
                     }
                     if (recent.isEmpty()) {
@@ -300,6 +312,7 @@ fun LibraryScreen(
                                 } else {
                                     stringResource(R.string.library_empty_search, query)
                                 },
+                                light = true,
                             )
                         }
                     } else {
@@ -321,6 +334,7 @@ fun LibraryScreen(
                         SectionHeader(
                             title = stringResource(R.string.library_artists),
                             subtitle = stringResource(R.string.artist_songs_count, artists.size),
+                            light = true,
                         )
                     }
                     if (artists.isEmpty()) {
@@ -332,6 +346,7 @@ fun LibraryScreen(
                                 } else {
                                     stringResource(R.string.library_empty_search, query)
                                 },
+                                light = true,
                             )
                         }
                     } else {
@@ -411,6 +426,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.trackItems(
             onToggleLike = { onToggleLike(track) },
             showDownload = false,
             active = track.id == activeId,
+            activeTint = VelocityColors.Indigo,
+            light = true,
             menu = {
                 TrackMenuButton(
                     onPlayNext = { onPlayNext(track) },
@@ -421,6 +438,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.trackItems(
                     } else {
                         null
                     },
+                    light = true,
                 )
             },
         )
@@ -454,7 +472,7 @@ private fun PlaylistTile(
         Text(
             text = playlist.title,
             style = SpartialType.rowTitle,
-            color = SpartialWhite,
+            color = VelocityColors.Ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -467,7 +485,7 @@ private fun PlaylistTile(
                 stringResource(R.string.playlist_remote_kicker)
             },
             style = SpartialType.rowMeta,
-            color = SpartialGrey,
+            color = VelocityColors.InkSoft,
             maxLines = 1,
         )
     }
@@ -497,21 +515,21 @@ private fun LibraryArtistRow(
             Text(
                 text = artist.name,
                 style = SpartialType.rowTitle,
-                color = SpartialWhite,
+                color = VelocityColors.Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(R.string.artist_songs_count, artist.trackCount),
                 style = SpartialType.rowMeta,
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 maxLines = 1,
             )
         }
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = SpartialGrey,
+            tint = VelocityColors.InkSoft,
             modifier = Modifier.size(22.dp),
         )
     }

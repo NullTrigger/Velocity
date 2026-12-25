@@ -39,7 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.nodes.R
 import app.nodes.ui.theme.SpartialGrey
-import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 import app.nodes.core.model.Track
 import app.nodes.core.model.SourceId
 import app.nodes.playback.OfflineDownloadViewModel
@@ -83,6 +83,7 @@ fun TrackMenuButton(
     moveDownEnabled: Boolean = true,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     downloadTrack: Track? = null,
+    light: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -91,7 +92,7 @@ fun TrackMenuButton(
             Icon(
                 imageVector = Icons.Rounded.MoreVert,
                 contentDescription = stringResource(R.string.player_queue_options),
-                tint = SpartialGrey,
+                tint = if (light) VelocityColors.InkSoft else SpartialGrey,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -315,14 +316,14 @@ private fun QueueMenuItem(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) SpartialWhite else SpartialGrey.copy(alpha = 0.5f),
+                color = if (enabled) MaterialTheme.colorScheme.onSurface else SpartialGrey.copy(alpha = 0.5f),
             )
         },
         leadingIcon = {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (enabled) SpartialGrey else SpartialGrey.copy(alpha = 0.5f),
+                tint = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else SpartialGrey.copy(alpha = 0.5f),
                 modifier = Modifier.size(18.dp),
             )
         },

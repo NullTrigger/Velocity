@@ -36,6 +36,7 @@ import app.nodes.R
 import app.nodes.ui.theme.SpartialBlack
 import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 
 /**
  * Home header: wordmark on the left, settings and a small profile avatar on the
@@ -145,6 +146,7 @@ fun PageHeader(
     back: (() -> Unit)? = null,
     actions: @Composable (() -> Unit)? = null,
     titleStyle: TextStyle? = null,
+    light: Boolean = false,
 ) {
     Column(
         modifier = modifier
@@ -162,7 +164,7 @@ fun PageHeader(
             Text(
                 text = title,
                 style = titleStyle ?: MaterialTheme.typography.headlineLarge,
-                color = SpartialWhite,
+                color = if (light) VelocityColors.Ink else SpartialWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -173,7 +175,7 @@ fun PageHeader(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = SpartialGrey,
+                color = if (light) VelocityColors.InkSoft else SpartialGrey,
                 modifier = Modifier.padding(
                     start = if (back != null) 52.dp else 8.dp,
                     top = 2.dp,

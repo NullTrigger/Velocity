@@ -37,6 +37,7 @@ import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialGreyDim
 import app.nodes.ui.theme.SpartialType
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 import dev.chrisbanes.haze.HazeState
 
 enum class PillStyle {
@@ -65,17 +66,31 @@ fun PillButton(
     tint: Color = SpartialWhite,
     contentDescription: String? = null,
     hazeState: HazeState? = null,
+    light: Boolean = false,
 ) {
     val background = when (style) {
-        PillStyle.Solid -> if (enabled) SpartialWhite else SpartialWhite.copy(alpha = 0.18f)
+        PillStyle.Solid -> when {
+            light && enabled -> VelocityColors.Indigo
+            light -> VelocityColors.Indigo.copy(alpha = 0.35f)
+            enabled -> SpartialWhite
+            else -> SpartialWhite.copy(alpha = 0.18f)
+        }
         // The glass material below paints its own fill; a flat colour here
         // would sit under it and dull the backdrop it blurs.
         PillStyle.Glass -> Color.Transparent
         PillStyle.Tint -> tint.copy(alpha = 0.26f)
     }
     val foreground = when (style) {
-        PillStyle.Solid -> if (enabled) SpartialBlack else SpartialGreyDim
-        else -> if (enabled) SpartialWhite else SpartialGreyDim
+        PillStyle.Solid -> when {
+            light -> Color.White
+            enabled -> SpartialBlack
+            else -> SpartialGreyDim
+        }
+        else -> when {
+            light -> if (enabled) VelocityColors.Ink else VelocityColors.InkSoft
+            enabled -> SpartialWhite
+            else -> SpartialGreyDim
+        }
     }
     val shape = CircleShape
     Row(

@@ -543,12 +543,15 @@ private fun AvatarOrbit(
         outer.forEachIndexed { index, id ->
             val step = 360f / outer.size
             val rad = Math.toRadians((outerAngle + index * step).toDouble())
-            val x = widthPx / 2f + (cos(rad) * outerRadius).toFloat() - outerAvatarPx / 2f
-            val y = heightPx / 2f + (sin(rad) * outerRadius).toFloat() - outerAvatarPx / 2f
+            // The Box centres every child before applying offset, so only the
+            // polar vector from the centre belongs here. Adding width/2 again
+            // pushed the whole orbit off the right and bottom edges.
+            val dx = (cos(rad) * outerRadius).toFloat()
+            val dy = (sin(rad) * outerRadius).toFloat()
             OnboardingAvatar(
                 id = id,
                 diameter = outerAvatar,
-                modifier = Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) },
+                modifier = Modifier.offset { IntOffset(dx.roundToInt(), dy.roundToInt()) },
             )
         }
 
@@ -557,12 +560,12 @@ private fun AvatarOrbit(
             // Half a step of phase keeps the inner planets between the outer
             // ones instead of lining up behind them.
             val rad = Math.toRadians((innerAngle + 180f / inner.size + index * step).toDouble())
-            val x = widthPx / 2f + (cos(rad) * innerRadius).toFloat() - innerAvatarPx / 2f
-            val y = heightPx / 2f + (sin(rad) * innerRadius).toFloat() - innerAvatarPx / 2f
+            val dx = (cos(rad) * innerRadius).toFloat()
+            val dy = (sin(rad) * innerRadius).toFloat()
             OnboardingAvatar(
                 id = id,
                 diameter = innerAvatar,
-                modifier = Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) },
+                modifier = Modifier.offset { IntOffset(dx.roundToInt(), dy.roundToInt()) },
             )
         }
     }

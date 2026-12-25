@@ -28,6 +28,7 @@ import app.nodes.R
 import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialType
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 
 /**
  * Section heading with an optional subtitle and a chevron. The whole row is
@@ -41,7 +42,10 @@ fun SectionHeader(
     subtitle: String? = null,
     onClick: (() -> Unit)? = null,
     actionLabel: String? = null,
+    light: Boolean = false,
 ) {
+    val titleColor = if (light) VelocityColors.Ink else SpartialWhite
+    val secondaryColor = if (light) VelocityColors.InkSoft else SpartialGrey
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -53,7 +57,7 @@ fun SectionHeader(
             Text(
                 text = title,
                 style = SpartialType.sectionTitle,
-                color = SpartialWhite,
+                color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -61,7 +65,7 @@ fun SectionHeader(
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = SpartialGrey,
+                    color = secondaryColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -71,14 +75,14 @@ fun SectionHeader(
             Text(
                 text = actionLabel ?: stringResource(R.string.see_all),
                 style = MaterialTheme.typography.labelMedium,
-                color = SpartialGrey,
+                color = secondaryColor,
                 maxLines = 1,
             )
             Spacer(Modifier.width(2.dp))
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
-                tint = SpartialGrey,
+                tint = secondaryColor,
                 modifier = Modifier.size(22.dp),
             )
         }

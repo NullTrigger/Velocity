@@ -45,9 +45,9 @@ import app.nodes.playback.PlaybackController
 import app.nodes.ui.components.Artwork
 import app.nodes.ui.components.SectionHeader
 import app.nodes.ui.theme.SpartialGrey
-import app.nodes.ui.theme.SpartialGreyDim
 import app.nodes.ui.theme.SpartialSpacing
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 import app.nodes.ui.screens.settings.SettingsValueRow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -252,12 +252,12 @@ fun SpotifyLibraryRail(viewModel: SpotifyRailViewModel = hiltViewModel()) {
         Text(
             stringResource(R.string.library_spotify_section),
             style = MaterialTheme.typography.titleMedium,
-            color = SpartialWhite,
+            color = VelocityColors.Ink,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
         if (state.loading) Text(
             stringResource(R.string.integrations_working),
-            color = SpartialGreyDim,
+            color = VelocityColors.InkSoft,
             modifier = Modifier.padding(16.dp),
         )
         pending.forEach { playlist ->
@@ -284,7 +284,7 @@ fun SpotifyLibraryRail(viewModel: SpotifyRailViewModel = hiltViewModel()) {
                         R.string.library_spotify_session_missing
                     },
                 ),
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             if (state.connected) {
@@ -298,7 +298,7 @@ fun SpotifyLibraryRail(viewModel: SpotifyRailViewModel = hiltViewModel()) {
         } else if (!state.loading && state.playlists.isEmpty() && state.connected) {
             Text(
                 stringResource(R.string.library_spotify_empty),
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         } else if (
@@ -311,21 +311,21 @@ fun SpotifyLibraryRail(viewModel: SpotifyRailViewModel = hiltViewModel()) {
             // section does not silently vanish.
             Text(
                 stringResource(R.string.library_spotify_all_imported),
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
-        if (state.busy) Text(stringResource(R.string.integrations_working), color = SpartialGrey, modifier = Modifier.padding(16.dp))
+        if (state.busy) Text(stringResource(R.string.integrations_working), color = VelocityColors.InkSoft, modifier = Modifier.padding(16.dp))
         when (state.message) {
-            "no-match" -> Text(stringResource(R.string.spotify_match_failed), color = SpartialGrey, modifier = Modifier.padding(16.dp))
+            "no-match" -> Text(stringResource(R.string.spotify_match_failed), color = VelocityColors.InkSoft, modifier = Modifier.padding(16.dp))
             "playlist-failed", "import-failed" -> Text(
                 stringResource(R.string.library_spotify_import_failed),
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 modifier = Modifier.padding(16.dp),
             )
             "imported" -> Text(
                 stringResource(R.string.integrations_spotify_imported, state.importedCount ?: 0, state.importedName.orEmpty()),
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 modifier = Modifier.padding(16.dp),
             )
         }

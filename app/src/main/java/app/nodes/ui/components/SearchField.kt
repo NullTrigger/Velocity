@@ -5,6 +5,8 @@
 
 package app.nodes.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import app.nodes.R
 import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 
 /**
  * The glass search field shared by Search and the Songs list. The clear target
@@ -48,19 +52,28 @@ fun SearchField(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = stringResource(R.string.search_hint),
+    light: Boolean = false,
 ) {
+    val fieldSurface = if (light) {
+        Modifier
+            .clip(CircleShape)
+            .background(VelocityColors.PageSoft)
+            .border(1.dp, VelocityColors.CardLine, CircleShape)
+    } else {
+        Modifier.glass(CircleShape, strong = true, scrim = 0.24f)
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .glass(CircleShape, strong = true, scrim = 0.24f)
+            .then(fieldSurface)
             .padding(start = 18.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = Icons.Rounded.Search,
             contentDescription = null,
-            tint = SpartialGrey,
+            tint = if (light) VelocityColors.InkSoft else SpartialGrey,
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(10.dp))
@@ -69,15 +82,17 @@ fun SearchField(
                 Text(
                     text = placeholder,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = SpartialGrey,
+                    color = if (light) VelocityColors.InkSoft else SpartialGrey,
                 )
             }
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = SpartialWhite),
-                cursorBrush = SolidColor(SpartialWhite),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = if (light) VelocityColors.Ink else SpartialWhite,
+                ),
+                cursorBrush = SolidColor(if (light) VelocityColors.Indigo else SpartialWhite),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                 modifier = Modifier.fillMaxWidth(),
@@ -95,7 +110,7 @@ fun SearchField(
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = stringResource(R.string.action_close),
-                    tint = SpartialGrey,
+                    tint = if (light) VelocityColors.InkSoft else SpartialGrey,
                     modifier = Modifier.size(18.dp),
                 )
             }

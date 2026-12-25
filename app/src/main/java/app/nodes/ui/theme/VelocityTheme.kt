@@ -203,11 +203,13 @@ fun VelocitySplashWordmark(
 }
 
 /**
- * One frosted-glass surface: soft shadow, white film gradient with enhanced
- * translucency, hairline border, fully clipped to [shape]. Creates liquid
- * glass/glassmorphism effect matching the reference design. Uses blur on
- * API 31+ for true frosted glass, falls back to enhanced translucency gradient
- * on older devices.
+ * One frosted-glass surface: soft shadow, white film gradient, hairline border,
+ * fully clipped to [shape].
+ *
+ * Never blur the node itself: `Modifier.blur` smears everything it draws -
+ * glyphs and labels included - which turned the floating dock and the gear
+ * button into unreadable blobs. Keep the icon sharp on top of the translucent
+ * film and let backdrop blur come from Haze where a surface opts into it.
  */
 fun Modifier.velocityGlass(
     shape: Shape = CircleShape,
@@ -223,13 +225,6 @@ fun Modifier.velocityGlass(
         clip = false,
         ambientColor = VelocityColors.Shadow,
         spotColor = VelocityColors.Shadow,
-    )
-    .then(
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            Modifier.blur(radius = 20.dp, edgeTreatment = androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
-        } else {
-            Modifier
-        }
     )
     .clip(shape)
     .background(Brush.verticalGradient(listOf(top, bottom)), shape)
