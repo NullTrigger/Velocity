@@ -155,8 +155,17 @@ fun CircleIconButton(
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .then(if (filled) Modifier.background(background) else Modifier)
+            .then(
+                if (filled) {
+                    // Filled style: simple background
+                    Modifier
+                        .clip(CircleShape)
+                        .background(background)
+                } else {
+                    // Default: proper glass effect for visibility over artwork
+                    Modifier.glass(CircleShape, strong = true, scrim = 0.16f)
+                }
+            )
             .clickable(
                 enabled = enabled,
                 role = Role.Button,
