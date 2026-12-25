@@ -29,6 +29,7 @@ import app.nodes.R
 import app.nodes.ui.components.MessageBanner
 import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialGreyDim
+import app.nodes.ui.theme.VelocityLightBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 
@@ -69,6 +70,8 @@ fun SettingsScreen(
         settings.lyricsProviderOrder.count { it !in settings.lyricsDisabledProviders },
         settings.lyricsProviderOrder.size,
     )
+
+    VelocityLightBars()
 
     SettingsScaffold(
         title = stringResource(R.string.settings_title),

@@ -70,6 +70,8 @@ import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialSpacing
 import app.nodes.ui.theme.SpartialType
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
+import app.nodes.ui.theme.VelocityLightBars
 
 private enum class LibraryTab(val labelRes: Int) {
     PLAYLISTS(R.string.library_playlists_section),
@@ -109,10 +111,12 @@ fun LibraryScreen(
         query.isBlank() || it.name.contains(query.trim(), ignoreCase = true)
     }
 
+    VelocityLightBars()
+
     Column(
         Modifier
             .fillMaxSize()
-            .background(SpartialBlack),
+            .background(VelocityColors.Page),
     ) {
         PageHeader(
             title = stringResource(R.string.library_title),
@@ -349,9 +353,9 @@ fun LibraryScreen(
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showCreate = false },
-            containerColor = Color(0xFF15171B),
+            containerColor = Color.White,
             title = {
-                Text(stringResource(R.string.library_new_playlist), color = SpartialWhite)
+                Text(stringResource(R.string.library_new_playlist), color = VelocityColors.Ink)
             },
             text = {
                 TextField(
@@ -360,11 +364,11 @@ fun LibraryScreen(
                     placeholder = { Text(stringResource(R.string.library_playlist_name)) },
                     singleLine = true,
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedTextColor = SpartialWhite,
-                        unfocusedTextColor = SpartialWhite,
-                        cursorColor = SpartialWhite,
+                        focusedContainerColor = VelocityColors.PageSoft,
+                        unfocusedContainerColor = VelocityColors.PageSoft,
+                        focusedTextColor = VelocityColors.Ink,
+                        unfocusedTextColor = VelocityColors.Ink,
+                        cursorColor = VelocityColors.Indigo,
                     ),
                 )
             },

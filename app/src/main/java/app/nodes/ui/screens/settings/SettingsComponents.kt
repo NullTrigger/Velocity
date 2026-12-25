@@ -52,6 +52,7 @@ import app.nodes.ui.theme.SpartialGreyDim
 import app.nodes.ui.theme.SpartialSurface
 import app.nodes.ui.theme.SpartialAccent
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 
 /**
  * One settings screen: the standard Spartial Music header, then a lazy list of groups.
@@ -70,7 +71,7 @@ fun SettingsScaffold(
     Column(
         Modifier
             .fillMaxSize()
-            .background(SpartialBlack),
+            .background(VelocityColors.Page),
     ) {
         PageHeader(title = title, subtitle = subtitle, back = onBack)
         LazyColumn(
@@ -96,15 +97,15 @@ fun SettingsGroup(
         Text(
             text = title.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = SpartialGreyDim,
+            color = VelocityColors.InkSoft,
             modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
         )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(SpartialSurface)
-                .border(1.dp, GlassBorder, shape),
+                .background(Color.White)
+                .border(1.dp, VelocityColors.PageSoft, shape),
             content = content,
         )
     }
@@ -118,18 +119,18 @@ fun SettingsDivider() {
             .fillMaxWidth()
             .padding(start = 14.dp, end = 14.dp)
             .height(1.dp)
-            .background(Color.White.copy(alpha = 0.05f)),
+            .background(VelocityColors.PageSoft),
     )
 }
 
 @Composable
-private fun SettingsIcon(icon: ImageVector, tint: Color = SpartialGrey) {
+private fun SettingsIcon(icon: ImageVector, tint: Color = VelocityColors.Ink) {
     Box(
         modifier = Modifier
             .size(32.dp)
             .clip(RoundedCornerShape(11.dp))
-            .background(Color.White.copy(alpha = 0.045f))
-            .border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(11.dp)),
+            .background(VelocityColors.PageSoft)
+            .border(1.dp, VelocityColors.PageSoft, RoundedCornerShape(11.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -151,7 +152,7 @@ private fun RowText(
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
-            color = SpartialWhite,
+            color = VelocityColors.Ink,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -159,7 +160,7 @@ private fun RowText(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
@@ -228,14 +229,14 @@ fun SettingsValueRow(
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodySmall,
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 modifier = Modifier.padding(start = 12.dp),
             )
         }
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = SpartialGreyDim,
+            tint = VelocityColors.InkSoft,
             modifier = Modifier
                 .padding(start = 6.dp)
                 .size(18.dp),
