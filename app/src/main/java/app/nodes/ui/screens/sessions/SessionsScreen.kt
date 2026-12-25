@@ -169,6 +169,7 @@ fun SessionsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .navigationBarsPadding()
                 .imePadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -183,15 +184,15 @@ fun SessionsScreen(
                 modifier = Modifier.padding(top = 10.dp),
             )
 
+            // The playground orbit takes the space between title and buttons.
+            // It needs a minimum height to avoid clipping avatars.
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = true)
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
+                    .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // The playground: your chosen avatar at the centre and every
-                // other bundled avatar orbiting it. Each id appears once.
                 AvatarOrbit(centerAvatarId = avatarId)
             }
 
@@ -491,11 +492,11 @@ private fun AvatarOrbit(
     val innerAngle = if (reduceMotion) 0f else innerSpin
 
     BoxWithConstraints(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
-        val widthPx = constraints.maxWidth
-        val heightPx = constraints.maxHeight
+        val widthPx = constraints.maxWidth.toFloat()
+        val heightPx = constraints.maxHeight.toFloat()
         val density = LocalDensity.current
         val outerAvatar = 72.dp
         val innerAvatar = 54.dp
@@ -504,12 +505,12 @@ private fun AvatarOrbit(
         val innerAvatarPx = with(density) { innerAvatar.toPx() }
         val centerAvatarPx = with(density) { centerAvatar.toPx() }
 
-        // Radii are derived from the box so nothing clips: the outer ring sits
-        // one avatar radius inside the short side, and the inner ring is
-        // pushed out only as far as it must be to clear the centre avatar.
-        val outerRadius = (minOf(widthPx, heightPx) / 2f - outerAvatarPx / 2f)
-        val innerMin = centerAvatarPx / 2f + innerAvatarPx / 2f
-        val innerMax = outerRadius - innerAvatarPx / 2f - outerAvatarPx / 2f
+        // Radii are derived from the available box, leaving margin for the full
+        // avatar diameter so nothing clips at the edge.
+        val shortSide = minOf(widthPx, heightPx)
+        val outerRadius = (shortSide * 0.42f).coerceAtMost(shortSide / 2f - outerAvatarPx / 2f - 8f)
+        val innerMin = centerAvatarPx / 2f + innerAvatarPx / 2f + 12f
+        val innerMax = outerRadius - innerAvatarPx / 2f - outerAvatarPx / 2f - 8f
         val innerRadius = if (innerMax > innerMin) {
             (innerMin + innerMax) / 2f
         } else {
