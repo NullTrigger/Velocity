@@ -173,7 +173,7 @@ class InnerTubeClient @Inject constructor(
         InnerTubeHome(InnerTubeParser.homeSections(root))
     }
 
-    /** Search the unfiltered catalog for the exact artist browse endpoint. */
+    /** Search the catalog for the exact artist browse endpoint. */
     internal suspend fun artistBrowseId(artist: String): String? = withContext(Dispatchers.IO) {
         if (artist.isBlank()) return@withContext null
         val payload = buildJsonObject {
@@ -181,7 +181,17 @@ class InnerTubeClient @Inject constructor(
             put("query", artist)
         }
         val root = withRetry { post("search", payload, WEB_REMIX, authenticated = false) }
-        InnerTubeParser.artistBrowseId(root, artist)
+        InnerTubeParser.artistBrowseId(root, artist) ?: run {
+            val filteredPayload = buildJsonObject {
+                put("context", contextFor(WEB_REMIX))
+                put("query", artist)
+                put("params", MUSIC_ARTISTS_FILTER)
+            }
+            val filtered = runCatching {
+                withRetry { post("search", filteredPayload, WEB_REMIX, authenticated = false) }
+            }.getOrNull()
+            filtered?.let { InnerTubeParser.artistBrowseId(it, artist) }
+        }
     }
 
     /** Artist page as YouTube Music presents its popularity and release shelves. */
@@ -191,7 +201,11 @@ class InnerTubeClient @Inject constructor(
                 put("context", contextFor(WEB_REMIX))
                 put("browseId", artistBrowseId)
             }
-            val root = withRetry { post("browse", payload, WEB_REMIX, authenticated = true) }
+            val root = runCatching {
+                withRetry { post("browse", payload, WEB_REMIX, authenticated = true) }
+            }.getOrElse {
+                withRetry { post("browse", payload, WEB_REMIX, authenticated = false) }
+            }
             InnerTubeParser.artistPage(root, artistName)
         }
 
@@ -850,6 +864,9 @@ class InnerTubeClient @Inject constructor(
 
         /** The same search filter protobuf with the playlist page type. */
         const val MUSIC_PLAYLISTS_FILTER = "EgWKAQIoAWoKEAkQBRAKEAMQBA%3D%3D"
+
+        /** YouTube Music's "artists" search filter (params protobuf). */
+        const val MUSIC_ARTISTS_FILTER = "EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D"
 
         /**
          * Browse and search client: the music web client, which is the only one

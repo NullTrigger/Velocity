@@ -411,6 +411,50 @@ class InnerTubeParserTest {
     }
 
     @Test
+    fun `artist browse lookup reads the top result card`() {
+        val root = json(
+            """
+            {"contents":[{"musicCardShelfRenderer":{
+              "title":{"runs":[{"text":"Night Drive"}]},
+              "onTap":{"browseEndpoint":{"browseId":"UCtop",
+                "browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_ARTIST"}}}}
+            }}]}
+            """.trimIndent(),
+        )
+
+        assertEquals("UCtop", InnerTubeParser.artistBrowseId(root, "Night Drive"))
+    }
+
+    @Test
+    fun `artist page reads avatar nested under a modern page header renderer`() {
+        val root = json(
+            """
+            {"header":{"pageHeaderRenderer":{"content":{"pageHeaderViewModel":{
+              "title":{"dynamicTextViewModel":{"text":{"content":"Night Drive"}}},
+              "image":{"contentPreviewImageViewModel":{"image":{"sources":[
+                {"url":"https://img.example/artist512.jpg","width":512,"height":512}]}}}
+            }}}}}
+            """.trimIndent(),
+        )
+
+        assertEquals("https://img.example/artist512.jpg", InnerTubeParser.artistPage(root).imageUrl)
+    }
+
+    @Test
+    fun `artist page reads albums from an untitled album shelf`() {
+        val albumCard = """
+            {"musicTwoRowItemRenderer":{
+              "title":{"runs":[{"text":"Signal Bloom","navigationEndpoint":{"browseEndpoint":{
+                "browseId":"MPRE1","browseEndpointContextSupportedConfigs":{
+                  "browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_ALBUM"}}}}}]}
+            }}
+        """.trimIndent()
+        val root = json("""{"shelves":[{"musicCarouselShelfRenderer":{"contents":[$albumCard]}}]}""")
+
+        assertEquals(listOf("MPRE1"), InnerTubeParser.artistPage(root).topAlbums.map { it.collectionId })
+    }
+
+    @Test
     fun `artist page does not guess albums from popular songs`() {
         val page = InnerTubeParser.artistPage(
             json("""{"shelves":[

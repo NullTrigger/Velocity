@@ -140,9 +140,14 @@ internal object InnerTubeParser {
         fun walk(node: JsonElement) {
             when (node) {
                 is JsonObject -> {
-                    for (key in listOf("musicCarouselShelfRenderer", "musicShelfRenderer")) {
+                    for (key in listOf(
+                        "musicCarouselShelfRenderer",
+                        "musicImmersiveCarouselShelfRenderer",
+                        "musicShelfRenderer",
+                        "musicPlaylistShelfRenderer",
+                    )) {
                         val shelf = node[key] as? JsonObject ?: continue
-                        val title = if (key == "musicCarouselShelfRenderer") {
+                        val title = if (key == "musicCarouselShelfRenderer" || key == "musicImmersiveCarouselShelfRenderer") {
                             (shelf["header"] as? JsonObject)
                                 ?.get("musicCarouselShelfBasicHeaderRenderer")?.obj()
                                 ?.get("title")?.text()
@@ -156,7 +161,7 @@ internal object InnerTubeParser {
                             ?: shelf["title"]?.let(::dynamicText)?.trim()?.takeIf(String::isNotEmpty)
                             ?: ""
                         val contents = shelf["contents"] as? JsonArray
-                        if (title.isNotBlank() && contents != null) {
+                        if (contents != null) {
                             val tracks = contents.mapNotNull { item ->
                                 (item as? JsonObject)?.let { rowTrack(it, artistName) }
                             }.distinctBy { it.id }
@@ -180,12 +185,14 @@ internal object InnerTubeParser {
             listOf(
                 "musicImmersiveHeaderRenderer",
                 "musicVisualHeaderRenderer",
+                "musicResponsiveHeaderRenderer",
                 "musicHeaderRenderer",
                 "musicDetailHeaderRenderer",
             ).firstNotNullOfOrNull { key ->
                 (h[key] as? JsonObject)?.let { renderer ->
                     musicThumbnail(renderer)
                         ?: (renderer["foregroundThumbnail"] as? JsonObject)?.let(::musicThumbnail)
+                        ?: largestImage(renderer)
                 }
             } ?: musicThumbnail(h)
         }
@@ -197,6 +204,7 @@ internal object InnerTubeParser {
                 if (imageUrl == null) imageUrl = largestImage(model)
             }
         }
+        if (imageUrl == null) imageUrl = header?.let(::largestImage)
 
         val popular = shelves.firstOrNull { shelf ->
             shelf.title.contains("popular", ignoreCase = true) ||
@@ -249,11 +257,25 @@ internal object InnerTubeParser {
         )
     }
 
-    /** Find the matching artist result in an unfiltered music search. */
+    /** Find the matching artist result in a music search (filtered or unfiltered). */
     fun artistBrowseId(root: JsonObject, artist: String): String? {
         val wanted = artist.trim()
         if (wanted.isEmpty()) return null
         var match: String? = null
+
+        // Unfiltered searches put the exact artist in a top-result card; newer
+        // responses wrap that card in musicCardShelfRenderer rather than a list
+        // row, so read it first.
+        walkRenderers(root, "musicCardShelfRenderer") { card ->
+            if (match != null) return@walkRenderers
+            val title = card["title"]?.text()?.trim()
+                ?: card["title"]?.let(::dynamicText)?.trim()
+            if (title.equals(wanted, ignoreCase = true)) {
+                match = artistBrowseIdIn(card["onTap"]?.obj() ?: card)
+            }
+        }
+        if (match != null) return match
+
         walkRenderers(root, "musicResponsiveListItemRenderer") { row ->
             if (match != null) return@walkRenderers
             val titleElement = (row["flexColumns"] as? JsonArray)
@@ -261,26 +283,49 @@ internal object InnerTubeParser {
                 ?.get("musicResponsiveListItemFlexColumnRenderer")?.obj()
                 ?.get("text")
             val title = titleElement?.text()?.trim() ?: titleElement?.let(::dynamicText)?.trim()
-            if (title.equals(wanted, ignoreCase = true) && firstVideoId(row) == null) {
-                match = artistBrowseIdIn(row)
+            if (title.equals(wanted, ignoreCase = true)) {
+                val artistId = artistBrowseIdIn(row)
+                if (artistId != null && (firstVideoId(row) == null || hasPrimaryArtistEndpoint(row, titleElement))) {
+                    match = artistId
+                }
             }
         }
         if (match != null) return match
         walkRenderers(root, "musicTwoRowItemRenderer") { row ->
             if (match != null) return@walkRenderers
             val title = row["title"]?.text()?.trim() ?: row["title"]?.let(::dynamicText)?.trim()
-            if (title.equals(wanted, ignoreCase = true) && firstVideoId(row) == null) {
-                match = artistBrowseIdIn(row)
+            if (title.equals(wanted, ignoreCase = true)) {
+                val artistId = artistBrowseIdIn(row)
+                if (artistId != null && firstVideoId(row) == null) match = artistId
             }
         }
         return match
+    }
+
+    private fun hasPrimaryArtistEndpoint(row: JsonObject, titleElement: JsonElement?): Boolean {
+        val rowEndpoint = row.runPageType()
+        if (rowEndpoint == PAGE_ARTIST) return true
+        var fromTitle = false
+        fun scan(node: JsonElement?) {
+            when (node) {
+                is JsonObject -> {
+                    if (node.runPageType() == PAGE_ARTIST) fromTitle = true
+                    node.values.forEach(::scan)
+                }
+                is JsonArray -> node.forEach(::scan)
+                else -> Unit
+            }
+        }
+        scan(titleElement)
+        return fromTitle
     }
 
     private fun artistBrowseIdIn(node: JsonElement): String? = when (node) {
         is JsonObject -> {
             val browse = node["browseEndpoint"] as? JsonObject
             val id = browse?.get("browseId")?.string()
-            if (id != null && browse?.browsePageType() == PAGE_ARTIST) id
+            val type = browse?.browsePageType()
+            if (id != null && (type == PAGE_ARTIST || (type == null && id.startsWith("UC")))) id
             else node.values.firstNotNullOfOrNull(::artistBrowseIdIn)
         }
         is JsonArray -> node.firstNotNullOfOrNull(::artistBrowseIdIn)
@@ -651,11 +696,17 @@ internal object InnerTubeParser {
         is JsonObject -> {
             val browse = node["browseEndpoint"] as? JsonObject
             val id = browse?.get("browseId")?.string()
-            if (id != null) id to browse?.browsePageType()
+            if (id != null) id to (browse?.browsePageType() ?: inferPageType(id))
             else node.values.firstNotNullOfOrNull { firstBrowseEndpoint(it) }
         }
 
         is JsonArray -> node.firstNotNullOfOrNull { firstBrowseEndpoint(it) }
+        else -> null
+    }
+
+    private fun inferPageType(browseId: String): String? = when {
+        browseId.startsWith("MPRE") -> PAGE_ALBUM
+        browseId.startsWith("VL") -> PAGE_PLAYLIST
         else -> null
     }
 
@@ -1128,9 +1179,12 @@ internal object InnerTubeParser {
     }
 
     private fun musicThumbnail(row: JsonObject): String? {
-        for (key in listOf("thumbnail", "thumbnailRenderer")) {
+        for (key in listOf("thumbnail", "thumbnailRenderer", "foregroundThumbnail")) {
             val outer = row[key] as? JsonObject ?: continue
-            val inner = outer["musicThumbnailRenderer"]?.obj() ?: outer
+            val inner = outer["musicThumbnailRenderer"]?.obj()
+                ?: outer["croppedSquareThumbnailRenderer"]?.obj()
+                ?: outer["musicAnimatedThumbnailRenderer"]?.obj()?.get("backupRenderer")?.obj()
+                ?: outer
             val thumbs = ((inner["thumbnail"] as? JsonObject)?.get("thumbnails")
                 ?: inner["thumbnails"]) as? JsonArray ?: continue
             val sized = thumbs.mapNotNull { element ->
