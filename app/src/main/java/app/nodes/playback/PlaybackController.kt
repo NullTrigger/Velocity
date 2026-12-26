@@ -1693,6 +1693,25 @@ class PlaybackController @Inject constructor(
     fun clearMessage() = _state.update { it.copy(message = null) }
 
     /**
+     * Stops playback and dismisses the mini player by clearing the current
+     * track. Used when the user swipes the mini player downward.
+     */
+    fun dismiss() {
+        try {
+            controller?.pause()
+            controller?.stop()
+        } catch (_: Exception) {}
+        _state.update {
+            it.copy(
+                current = null,
+                isPlaying = false,
+                isBuffering = false,
+                positionMs = 0L,
+            )
+        }
+    }
+
+    /**
      * Places the A-B repeat points on the track that is playing.
      *
      * The first call sets A at the current position and clears any old region;

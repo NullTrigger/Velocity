@@ -79,6 +79,9 @@ class PlayerViewModel @Inject constructor(
 
     fun clearMessage() = player.clearMessage()
 
+    /** Stops playback and hides the mini player (swipe-down dismiss). */
+    fun dismiss() = player.dismiss()
+
     fun observeLiked(trackId: String): Flow<Boolean> = library.isLiked(trackId)
 
     fun toggleLike(track: Track) {

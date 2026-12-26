@@ -620,6 +620,7 @@ fun SpartialApp(startOnboarding: Boolean = false) {
                                     onNext = playerViewModel::next,
                                     progress = playerState.progress,
                                     hazeState = hazeState,
+                                    onDismiss = playerViewModel::dismiss,
                                 )
                             }
                         },
@@ -640,6 +641,7 @@ fun SpartialApp(startOnboarding: Boolean = false) {
                             onPlayNext = { playerViewModel.playNext(track) },
                             onAddToQueue = { playerViewModel.addToQueue(track) },
                             onAddToPlaylist = { AddToPlaylistBus.request(track) },
+                            onDismiss = playerViewModel::dismiss,
                             modifier = Modifier.padding(horizontal = 16.dp),
                         )
                     }

@@ -85,6 +85,7 @@ fun MiniPlayer(
     onPlayNext: () -> Unit = {},
     onAddToQueue: () -> Unit = {},
     onAddToPlaylist: (() -> Unit)? = null,
+    onDismiss: (() -> Unit)? = null,
     compact: Boolean = LocalBarCompact.current,
 ) {
     val scope = rememberCoroutineScope()
@@ -95,9 +96,12 @@ fun MiniPlayer(
     // device. Settling is animated by writing the same state each frame.
     var lift by remember { mutableFloatStateOf(0f) }
     val openThreshold = 72f
+    val dismissThreshold = 56f
     // How far the capsule travels when it hands over to the full player. It is
     // measured from the capsule itself, so it leaves the screen exactly.
     var capsuleHeightPx by remember { mutableIntStateOf(0) }
+    // Whether the capsule is animating out downward (dismiss swipe).
+    var dismissing by remember { mutableStateOf(false) }
     var exiting by remember { mutableStateOf(false) }
     // Where the handover starts and ends, so the fade can follow the travel
     // instead of the absolute position.
@@ -166,9 +170,21 @@ fun MiniPlayer(
         .draggable(
             state = rememberDraggableState { delta ->
                 lift = if (delta > 0f) {
-                    // Down past the rest position: hard stop, the capsule
-                    // cannot be dragged into the tab bar.
-                    (lift + delta).coerceAtMost(0f)
+                    if (onDismiss != null) {
+                        // Allow dragging down for dismiss, with resistance
+                        // past the threshold so an over-shoot still feels
+                        // like the capsule is being pulled, not launched.
+                        val over = lift + delta
+                        if (over > dismissThreshold) {
+                            dismissThreshold + (over - dismissThreshold) * 0.45f
+                        } else {
+                            over
+                        }
+                    } else {
+                        // Down past the rest position: hard stop, the capsule
+                        // cannot be dragged into the tab bar.
+                        (lift + delta).coerceAtMost(0f)
+                    }
                 } else {
                     // Up past the threshold the finger meets growing resistance
                     // instead of a wall, so an over-shoot still feels like the
@@ -183,23 +199,43 @@ fun MiniPlayer(
             },
             orientation = Orientation.Vertical,
             onDragStopped = { velocity ->
-                if (lift < -openThreshold || velocity < -900f) {
-                    handover(velocity)
-                } else {
-                    // Slightly under-damped on the way back, and carrying the
-                    // release velocity, so the settle continues the gesture
-                    // instead of restarting it: the capsule breathes back to
-                    // rest rather than snapping flat.
-                    settleLift(
-                        target = 0f,
-                        spec = spring(dampingRatio = 0.78f, stiffness = 520f),
-                        initialVelocity = velocity,
-                    )
+                when {
+                    lift < -openThreshold || velocity < -900f -> {
+                        handover(velocity)
+                    }
+                    onDismiss != null && (lift > dismissThreshold || velocity > 900f) -> {
+                        // Swipe down: slide the capsule off the bottom, then dismiss.
+                        if (!dismissing) {
+                            dismissing = true
+                            val target = (capsuleHeightPx + dismissThreshold).coerceAtLeast(dismissThreshold * 2)
+                            settleLift(
+                                target = target,
+                                spec = spring(dampingRatio = 0.9f, stiffness = 480f),
+                                initialVelocity = velocity,
+                                onEnd = { onDismiss() },
+                            )
+                        }
+                    }
+                    else -> {
+                        settleLift(
+                            target = 0f,
+                            spec = spring(dampingRatio = 0.78f, stiffness = 520f),
+                            initialVelocity = velocity,
+                        )
+                    }
                 }
             },
         )
         .graphicsLayer {
             translationY = lift
+            // Dismiss fade: as the capsule slides down toward the bottom edge,
+            // fade it out proportionally so the exit reads as intentional.
+            val dismissTarget = (capsuleHeightPx + dismissThreshold).coerceAtLeast(dismissThreshold * 2f)
+            val dismissProgress = if (dismissing && dismissTarget > 0f) {
+                (lift / dismissTarget).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
             // One continuous fade progress. While dragging it is a fraction of
             // the travel, so the capsule only dims slightly; from the moment of
             // release it climbs from exactly where the drag left it to fully
@@ -212,7 +248,7 @@ fun MiniPlayer(
             } else {
                 dragProgress()
             }
-            this.alpha = 1f - up
+            this.alpha = (1f - up) * (1f - dismissProgress)
             // A whisper of shrink: the capsule recedes into the distance as
             // the player comes forward, which is what makes the handover read
             // as one object changing state rather than two animations.
