@@ -56,6 +56,18 @@ internal object InnerTubeParser {
         val tracks: List<Track>,
     )
 
+    /**
+     * One shelf on an artist browse page: its heading, the rows under it, and
+     * whether every row is an album card. A shelf whose heading names no
+     * recognized keyword (an artist name, a foreign title) still counts as the
+     * album grid when all of its cards open album pages.
+     */
+    private data class ArtistShelf(
+        val title: String,
+        val tracks: List<Track>,
+        val isAlbumShelf: Boolean,
+    )
+
     // ------------------------------------------------------------------
     // Home
     // ------------------------------------------------------------------
@@ -123,7 +135,7 @@ internal object InnerTubeParser {
 
     /** Artist browse-page shelves, grouped by the headings YouTube provides. */
     fun artistPage(root: JsonObject, artistName: String = ""): ArtistPage {
-        val shelves = mutableListOf<Pair<String, List<Track>>>()
+        val shelves = mutableListOf<ArtistShelf>()
 
         fun walk(node: JsonElement) {
             when (node) {
@@ -148,7 +160,11 @@ internal object InnerTubeParser {
                             val tracks = contents.mapNotNull { item ->
                                 (item as? JsonObject)?.let { rowTrack(it, artistName) }
                             }.distinctBy { it.id }
-                            if (tracks.isNotEmpty()) shelves += title to tracks
+                            if (tracks.isNotEmpty()) {
+                                val cardItems = contents.mapNotNull { it as? JsonObject }
+                                val albumShelf = cardItems.isNotEmpty() && cardItems.all(::isAlbumCard)
+                                shelves += ArtistShelf(title, tracks, albumShelf)
+                            }
                         }
                     }
                     node.values.forEach(::walk)
@@ -160,7 +176,7 @@ internal object InnerTubeParser {
         walk(root)
 
         val header = root["header"] as? JsonObject
-        val imageUrl = header?.let { h ->
+        var imageUrl = header?.let { h ->
             listOf(
                 "musicImmersiveHeaderRenderer",
                 "musicVisualHeaderRenderer",
@@ -173,12 +189,20 @@ internal object InnerTubeParser {
                 }
             } ?: musicThumbnail(h)
         }
+        // Newer artist pages keep the photo under a page header view model
+        // ("imageViewModel.image.sources") instead of a music header renderer,
+        // exactly like the album page case, so it is read the same way.
+        if (imageUrl == null) {
+            walkRenderers(root, "pageHeaderViewModel") { model ->
+                if (imageUrl == null) imageUrl = largestImage(model)
+            }
+        }
 
-        val popular = shelves.firstOrNull { (title, _) ->
-            title.contains("popular", ignoreCase = true) ||
-                title.equals("top songs", ignoreCase = true) ||
-                title.equals("songs", ignoreCase = true)
-        }?.second.orEmpty().filter { it.videoId != null }
+        val popular = shelves.firstOrNull { shelf ->
+            shelf.title.contains("popular", ignoreCase = true) ||
+                shelf.title.equals("top songs", ignoreCase = true) ||
+                shelf.title.equals("songs", ignoreCase = true)
+        }?.tracks.orEmpty().filter { it.videoId != null }
         fun isNewReleaseShelf(title: String): Boolean {
             val heading = title.lowercase()
             return heading.contains("new release") || heading.contains("latest release") ||
@@ -195,23 +219,23 @@ internal object InnerTubeParser {
         // Use the album and release cards YouTube Music actually returns for
         // this artist. Popular-song album IDs are not a reliable ranking for
         // albums, so do not synthesize or guess cards from those songs.
-        val topAlbums = shelves.filter { (title, _) ->
-            val heading = title.lowercase()
-            !isNewReleaseShelf(title) && !isFeaturedPlaylistShelf(title) && (
-                heading.contains("album") || heading.contains("discography") ||
+        val topAlbums = shelves.filter { shelf ->
+            val heading = shelf.title.lowercase()
+            !isNewReleaseShelf(shelf.title) && !isFeaturedPlaylistShelf(shelf.title) && (
+                shelf.isAlbumShelf || heading.contains("album") || heading.contains("discography") ||
                     heading.contains("popular release") || heading.contains("top release")
                 )
-        }.flatMap { it.second }
+        }.flatMap { it.tracks }
             .filter { it.collectionId != null }
             .distinctBy { it.collectionId }
             .take(10)
-        val newReleases = shelves.filter { (title, _) -> isNewReleaseShelf(title) }
-            .flatMap { it.second }
+        val newReleases = shelves.filter { shelf -> isNewReleaseShelf(shelf.title) }
+            .flatMap { it.tracks }
             .filter { it.collectionId != null }
             .distinctBy { it.collectionId }
             .take(10)
-        val featuredPlaylists = shelves.filter { (title, _) -> isFeaturedPlaylistShelf(title) }
-            .flatMap { it.second }
+        val featuredPlaylists = shelves.filter { shelf -> isFeaturedPlaylistShelf(shelf.title) }
+            .flatMap { it.tracks }
             .filter { it.collectionId != null }
             .distinctBy { it.collectionId }
             .take(10)
@@ -633,6 +657,13 @@ internal object InnerTubeParser {
 
         is JsonArray -> node.firstNotNullOfOrNull { firstBrowseEndpoint(it) }
         else -> null
+    }
+
+    /** True when a shelf row is a square card that opens an album page. */
+    private fun isAlbumCard(item: JsonObject): Boolean {
+        val row = item["musicTwoRowItemRenderer"] as? JsonObject ?: return false
+        val (browseId, pageType) = firstBrowseEndpoint(row) ?: return false
+        return browseId != null && pageType == PAGE_ALBUM
     }
 
     /** "50 songs" in a column after the title of a search row, or 0. */

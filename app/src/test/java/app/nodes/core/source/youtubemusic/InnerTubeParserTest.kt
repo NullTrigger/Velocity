@@ -357,6 +357,60 @@ class InnerTubeParserTest {
     }
 
     @Test
+    fun `artist page reads the avatar from pageHeaderViewModel when classic headers give nothing`() {
+        val root = buildJsonObject {
+            put("header", json(viewModelHeader)["header"]!!)
+            put("shelves", JsonArray(listOf(carousel("Popular", nodes(songRow)))))
+        }
+
+        val page = InnerTubeParser.artistPage(root)
+
+        assertEquals("https://img.example/cover1200.jpg", page.imageUrl)
+        assertEquals("abc123", page.popularSongs.single().videoId)
+    }
+
+    @Test
+    fun `artist page still parses when only a pageHeaderViewModel header is present`() {
+        // viewModelHeader has no shelves under it, so the page keeps its
+        // image and simply has no popular songs.
+        val page = InnerTubeParser.artistPage(json(viewModelHeader))
+
+        assertEquals("https://img.example/cover1200.jpg", page.imageUrl)
+        assertTrue(page.popularSongs.isEmpty())
+    }
+
+    @Test
+    fun `artist page treats a shelf as album shelf when all cards are albums even with generic title`() {
+        // A shelf titled with the artist name (no "album" keyword) but
+        // whose every card opens an album page should still be the album grid.
+        val albumCardA = """
+            {"musicTwoRowItemRenderer":{
+              "title":{"runs":[{"text":"Signal Bloom","navigationEndpoint":{"browseEndpoint":{
+                "browseId":"MPREa","browseEndpointContextSupportedConfigs":{
+                  "browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_ALBUM"}}}}}]}
+            }}
+        """.trimIndent()
+        val albumCardB = """
+            {"musicTwoRowItemRenderer":{
+              "title":{"runs":[{"text":"Blue Hour","navigationEndpoint":{"browseEndpoint":{
+                "browseId":"MPREb","browseEndpointContextSupportedConfigs":{
+                  "browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_ALBUM"}}}}}]}
+            }}
+        """.trimIndent()
+        val root = json("""
+            {"shelves":[
+              {"musicCarouselShelfRenderer":{"header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"Popular"}]}}},"contents":[$songRow]}},
+              {"musicCarouselShelfRenderer":{"header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"Night Drive"}]}}},"contents":[$albumCardA,$albumCardB]}}
+            ]}
+        """.trimIndent())
+
+        val page = InnerTubeParser.artistPage(root)
+
+        assertEquals(listOf("MPREa", "MPREb"), page.topAlbums.map { it.collectionId })
+        assertEquals("abc123", page.popularSongs.single().videoId)
+    }
+
+    @Test
     fun `artist page does not guess albums from popular songs`() {
         val page = InnerTubeParser.artistPage(
             json("""{"shelves":[
