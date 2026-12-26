@@ -14,7 +14,6 @@ import androidx.media3.common.Player
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -24,6 +23,7 @@ import androidx.media3.session.SessionResult
 import app.nodes.MainActivity
 import app.nodes.R
 import app.nodes.core.data.SettingsRepository
+import app.nodes.playback.LoudnessEnhancer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.AndroidEntryPoint
@@ -59,6 +59,9 @@ class PlaybackService : MediaSessionService() {
     lateinit var equalizerController: dagger.Lazy<EqualizerController>
 
     @Inject
+    lateinit var loudnessEnhancer: dagger.Lazy<LoudnessEnhancer>
+
+    @Inject
     lateinit var offlineDownloads: OfflineDownloads
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -67,11 +70,6 @@ class PlaybackService : MediaSessionService() {
 
     /** Lives for the whole service so toggling mono mid-song only flips a flag. */
     private val monoAudioProcessor = MonoAudioProcessor()
-    private val audioSink: DefaultAudioSink by lazy {
-        DefaultAudioSink.Builder(this)
-            .setAudioProcessors(arrayOf<AudioProcessor>(monoAudioProcessor))
-            .build()
-    }
 
     /**
      * Cached copy of the "stop when swiped away" preference. [onTaskRemoved] is
@@ -88,7 +86,6 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val exoPlayer = ExoPlayer.Builder(this)
-            .setAudioSink(audioSink)
             .setMediaSourceFactory(
                 androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
                     offlineDownloads.playbackDataSourceFactory,
@@ -124,12 +121,13 @@ class PlaybackService : MediaSessionService() {
         localPlayer = exoPlayer
         val sessionPlayer = createSessionPlayer(this, exoPlayer)
 
-        // The equalizer follows the player's audio session: ExoPlayer assigns
-        // one at construction and re-announces it on routing changes, so the
+        // The equalizer and loudness enhancer follow the player's audio session: ExoPlayer
+        // assigns one at construction and re-announces it on routing changes, so the
         // effects are recreated (and re-configured) on every announcement.
         exoPlayer.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 attachEqualizer(audioSessionId)
+                loudnessEnhancer.get().attachToSession(audioSessionId)
             }
 
             // A session can exist before its audio sink is ready, in which case
@@ -137,14 +135,21 @@ class PlaybackService : MediaSessionService() {
             // player actually has audio, so one early failure does not leave
             // the screen permanently saying the device has no equalizer.
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_READY) attachEqualizer(exoPlayer.audioSessionId)
+                if (playbackState == Player.STATE_READY) {
+                    attachEqualizer(exoPlayer.audioSessionId)
+                    loudnessEnhancer.get().attachToSession(exoPlayer.audioSessionId)
+                }
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying) attachEqualizer(exoPlayer.audioSessionId)
+                if (isPlaying) {
+                    attachEqualizer(exoPlayer.audioSessionId)
+                    loudnessEnhancer.get().attachToSession(exoPlayer.audioSessionId)
+                }
             }
         })
         attachEqualizer(exoPlayer.audioSessionId)
+        loudnessEnhancer.get().attachToSession(exoPlayer.audioSessionId)
 
         // Tapping the media notification re-opens the app. The intent must be
         // immutable on API 31+ and updatable, or Media3 re-fires a stale one.
@@ -209,10 +214,6 @@ class PlaybackService : MediaSessionService() {
                     exoPlayer.skipSilenceEnabled = current.skipSilence
                 }
                 monoAudioProcessor.enabled = current.monoAudio
-                runCatching {
-                    equalizerController.get()
-                        .setLoudnessNormalizationEnabled(current.loudnessNormalization)
-                }
             }
         }
     }
@@ -296,6 +297,7 @@ class PlaybackService : MediaSessionService() {
         runCatching { playbackController.get().persistOnStop() }
         scope.cancel()
         equalizerController.get().release()
+        loudnessEnhancer.get().detachFromSession()
         mediaSession?.run {
             player.release()
             release()

@@ -69,7 +69,6 @@ import javax.inject.Singleton
  * inserts after the current track, Add to queue appends, and neither replaces
  * the queue with the collection a track happened to be tapped from.
  */
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(androidx.media3.common.util.UnstableApi::class)
 @Singleton
 class PlaybackController @Inject constructor(
@@ -80,6 +79,11 @@ class PlaybackController @Inject constructor(
     private val offlineDownloads: OfflineDownloads,
     private val lyrics: LyricsRepository,
 ) {
+    /** Milliseconds between A and B points to form a valid loop. */
+    private companion object {
+        const val MIN_AB_REPEAT_MS: Long = 5000L
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()

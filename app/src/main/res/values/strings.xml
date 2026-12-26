@@ -636,6 +636,10 @@
     <string name="player_source_local">Local device</string>
     <string name="player_source_youtube">YouTube</string>
     <string name="player_source_youtube_music">YouTube Music</string>
+    <string name="player_ab_point_a">A point set at %1$s</string>
+    <string name="player_ab_too_short">Loop too short (needs at least %1$s)</string>
+    <string name="player_ab_looping">Looping between A and B</string>
+    <string name="player_ab_cleared">A-B repeat cleared</string>
 
     <string name="search_your_genres">Your Genres</string>
     <string name="search_browse_music">Browse New Music</string>
