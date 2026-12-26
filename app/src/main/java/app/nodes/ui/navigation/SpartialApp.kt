@@ -44,6 +44,7 @@ import app.nodes.ui.theme.rememberArtworkPalette
 import app.nodes.ui.components.ScrollTopBus
 import dev.chrisbanes.haze.hazeSource
 import app.nodes.ui.screens.collection.CollectionScreen
+import app.nodes.ui.screens.collection.ArtistAlbumsScreen
 import app.nodes.ui.screens.diagnostics.DiagnosticsScreen
 import app.nodes.ui.screens.home.HomeScreen
 import app.nodes.ui.screens.library.LibraryScreen
@@ -528,8 +529,28 @@ fun SpartialApp(startOnboarding: Boolean = false) {
                         onOpenAlbum = { album, albumId ->
                             navController.navigate(Routes.album(album, albumId))
                         },
+                        onOpenAllAlbums = {
+                            navController.navigate(Routes.artistAlbums(name)) {
+                                launchSingleTop = true
+                                popUpTo(Routes.collection(Routes.COLLECTION_ARTIST, name))
+                            }
+                        },
                         onConnectSpotify = {
                             navController.navigate(Routes.SETTINGS_INTEGRATIONS)
+                        },
+                    )
+                }
+            }
+
+            composable(Routes.ARTIST_ALBUMS_PATTERN) { entry ->
+                val artist = entry.arguments?.getString(Routes.ARTIST_ALBUMS_ARG)
+                if (artist.isNullOrBlank()) {
+                    navController.popBackStack()
+                } else {
+                    ArtistAlbumsScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenAlbum = { album, albumId ->
+                            navController.navigate(Routes.album(album, albumId))
                         },
                     )
                 }

@@ -732,6 +732,9 @@
     <string name="library_spotify_all_imported">All Spotify playlists are imported.</string>
     <string name="library_spotify_session_missing">Spotify needs to be reconnected in Settings → Integrations.</string>
     <string name="artist_songs_count">%1$d songs</string>
+    <string name="artist_radio">Radio</string>
+    <string name="artist_see_all">See all</string>
+    <string name="artist_all_albums">All albums</string>
     <!-- Official Last.fm and Spotify integrations. -->
     <string name="settings_integrations">Integrations</string>
     <string name="settings_integrations_hint">Last.fm scrobbling and Spotify playlist import</string>

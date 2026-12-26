@@ -72,6 +72,12 @@ object Routes {
 
     fun playlist(id: String): String = "playlist/$id"
 
+    const val ARTIST_ALBUMS_ARG = "artistName"
+    const val ARTIST_ALBUMS_PATTERN = "artist-albums/{$ARTIST_ALBUMS_ARG}"
+
+    /** The full album grid behind an artist page's "See all" shelf row. */
+    fun artistAlbums(name: String): String = "artist-albums/${Uri.encode(name)}"
+
     /**
      * An album page. With the provider's own album id the real album loads
      * through the collection route; without one, the name-keyed cache page is
