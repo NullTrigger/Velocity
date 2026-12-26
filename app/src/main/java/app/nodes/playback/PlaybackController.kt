@@ -69,6 +69,7 @@ import javax.inject.Singleton
  * inserts after the current track, Add to queue appends, and neither replaces
  * the queue with the collection a track happened to be tapped from.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(androidx.media3.common.util.UnstableApi::class)
 @Singleton
 class PlaybackController @Inject constructor(
