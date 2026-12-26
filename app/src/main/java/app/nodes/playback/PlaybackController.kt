@@ -79,11 +79,6 @@ class PlaybackController @Inject constructor(
     private val offlineDownloads: OfflineDownloads,
     private val lyrics: LyricsRepository,
 ) {
-    /** Milliseconds between A and B points to form a valid loop. */
-    private companion object {
-        const val MIN_AB_REPEAT_MS: Long = 5000L
-    }
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(PlayerUiState())
     val state: StateFlow<PlayerUiState> = _state.asStateFlow()
@@ -1829,6 +1824,9 @@ class PlaybackController @Inject constructor(
 
     private companion object {
         const val TICK_MS = 500L
+
+        /** Milliseconds between the A and B points for a usable loop. */
+        const val MIN_AB_REPEAT_MS: Long = 5_000L
 
         /**
          * How often the Automix ramp is applied. Ten steps a second is smooth

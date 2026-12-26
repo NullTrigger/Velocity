@@ -23,7 +23,6 @@ import androidx.media3.session.SessionResult
 import app.nodes.MainActivity
 import app.nodes.R
 import app.nodes.core.data.SettingsRepository
-import app.nodes.playback.LoudnessEnhancer
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import dagger.hilt.android.AndroidEntryPoint
@@ -59,7 +58,7 @@ class PlaybackService : MediaSessionService() {
     lateinit var equalizerController: dagger.Lazy<EqualizerController>
 
     @Inject
-    lateinit var loudnessEnhancer: dagger.Lazy<LoudnessEnhancer>
+    lateinit var loudnessNormalization: dagger.Lazy<LoudnessNormalization>
 
     @Inject
     lateinit var offlineDownloads: OfflineDownloads
@@ -127,7 +126,7 @@ class PlaybackService : MediaSessionService() {
         exoPlayer.addListener(object : Player.Listener {
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
                 attachEqualizer(audioSessionId)
-                loudnessEnhancer.get().attachToSession(audioSessionId)
+                loudnessNormalization.get().attachToSession(audioSessionId)
             }
 
             // A session can exist before its audio sink is ready, in which case
@@ -137,19 +136,19 @@ class PlaybackService : MediaSessionService() {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) {
                     attachEqualizer(exoPlayer.audioSessionId)
-                    loudnessEnhancer.get().attachToSession(exoPlayer.audioSessionId)
+                    loudnessNormalization.get().attachToSession(exoPlayer.audioSessionId)
                 }
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) {
                     attachEqualizer(exoPlayer.audioSessionId)
-                    loudnessEnhancer.get().attachToSession(exoPlayer.audioSessionId)
+                    loudnessNormalization.get().attachToSession(exoPlayer.audioSessionId)
                 }
             }
         })
         attachEqualizer(exoPlayer.audioSessionId)
-        loudnessEnhancer.get().attachToSession(exoPlayer.audioSessionId)
+        loudnessNormalization.get().attachToSession(exoPlayer.audioSessionId)
 
         // Tapping the media notification re-opens the app. The intent must be
         // immutable on API 31+ and updatable, or Media3 re-fires a stale one.
@@ -297,7 +296,7 @@ class PlaybackService : MediaSessionService() {
         runCatching { playbackController.get().persistOnStop() }
         scope.cancel()
         equalizerController.get().release()
-        loudnessEnhancer.get().detachFromSession()
+        loudnessNormalization.get().detach()
         mediaSession?.run {
             player.release()
             release()
