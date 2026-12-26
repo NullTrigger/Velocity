@@ -57,8 +57,7 @@
         android:contentDescription="@string/action_previous"
         android:padding="6dp"
         android:scaleType="centerInside"
-        android:src="@drawable/ic_widget_prev"
-        android:tint="#FF0B0B0F" />
+        android:src="@drawable/ic_widget_prev_dark" />
 
     <ImageButton
         android:id="@+id/widget_play_pause"
@@ -80,6 +79,5 @@
         android:contentDescription="@string/action_next"
         android:padding="6dp"
         android:scaleType="centerInside"
-        android:src="@drawable/ic_widget_next"
-        android:tint="#FF0B0B0F" />
+        android:src="@drawable/ic_widget_next_dark" />
 </LinearLayout>

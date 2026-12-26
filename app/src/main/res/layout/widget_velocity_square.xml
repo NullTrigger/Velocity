@@ -67,7 +67,6 @@
             android:contentDescription="@string/action_play"
             android:padding="8dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_widget_play"
-            android:tint="#FF2D2A8C" />
+            android:src="@drawable/ic_widget_play_indigo" />
     </LinearLayout>
 </FrameLayout>
