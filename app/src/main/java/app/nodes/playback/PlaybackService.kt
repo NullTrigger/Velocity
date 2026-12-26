@@ -11,8 +11,10 @@ import android.os.Bundle
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -63,6 +65,14 @@ class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private var localPlayer: ExoPlayer? = null
 
+    /** Lives for the whole service so toggling mono mid-song only flips a flag. */
+    private val monoAudioProcessor = MonoAudioProcessor()
+    private val audioSink: DefaultAudioSink by lazy {
+        DefaultAudioSink.Builder(this)
+            .setAudioProcessors(arrayOf<AudioProcessor>(monoAudioProcessor))
+            .build()
+    }
+
     /**
      * Cached copy of the "stop when swiped away" preference. [onTaskRemoved] is
      * a synchronous callback on the main thread, so it cannot read DataStore
@@ -78,6 +88,7 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val exoPlayer = ExoPlayer.Builder(this)
+            .setAudioSink(audioSink)
             .setMediaSourceFactory(
                 androidx.media3.exoplayer.source.DefaultMediaSourceFactory(
                     offlineDownloads.playbackDataSourceFactory,
@@ -196,6 +207,11 @@ class PlaybackService : MediaSessionService() {
                 runCatching {
                     exoPlayer.setPlaybackSpeed(current.playbackSpeed)
                     exoPlayer.skipSilenceEnabled = current.skipSilence
+                }
+                monoAudioProcessor.enabled = current.monoAudio
+                runCatching {
+                    equalizerController.get()
+                        .setLoudnessNormalizationEnabled(current.loudnessNormalization)
                 }
             }
         }

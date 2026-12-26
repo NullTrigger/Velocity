@@ -140,8 +140,8 @@ fun SpartialApp(startOnboarding: Boolean = false) {
     // route is copied somewhere a dying process can still read it.
     LaunchedEffect(route) { AppSnapshot.route = route }
 
-    // The mini player blurs whatever scrolls behind it, and the NavHost content
-    // is that backdrop. The floating bar is flat and no longer samples it.
+    // Both the mini player and the floating navigation bar blur whatever
+    // scrolls behind them; the NavHost content is that shared backdrop.
     val hazeState = androidx.compose.runtime.remember { dev.chrisbanes.haze.HazeState() }
 
     // The shell stays white behind every route and page transition, in light
@@ -581,8 +581,9 @@ fun SpartialApp(startOnboarding: Boolean = false) {
                         },
                         // The music's hue, or null while nothing is loaded. It
                         // colours the selected glyph and label only; the bar's
-                        // surfaces stay their own flat dark tones.
+                        // surfaces stay their own liquid glass.
                         accent = nowPlaying?.let { navPalette.accent },
+                        hazeState = hazeState,
                         // The mini capsule lives inside the bar in both
                         // states: stacked below the pill when expanded, in
                         // the row between the circles when collapsed.

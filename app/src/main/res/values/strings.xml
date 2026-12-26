@@ -116,7 +116,7 @@
 
     <!-- Sessions -->
     <string name="sessions_title">Sessions</string>
-    <string name="sessions_playground_title">Playground</string>
+    <string name="sessions_playground_title">Sessions</string>
     <string name="sessions_subtitle">Listen Together.</string>
     <string name="sessions_create">Create</string>
     <string name="sessions_join">Join</string>
@@ -697,6 +697,26 @@
     <string name="artist_all_time_top_content">Popular songs · YouTube Music</string>
     <string name="artist_top_album">Top albums</string>
     <string name="artist_new_releases">New releases</string>
+    <string name="artist_featured_playlists">Featured playlists</string>
+    <string name="artist_playlist_badge">Playlist</string>
+
+    <!-- Home-screen widgets -->
+    <string name="widget_brand_tag">VELOCITY</string>
+    <string name="widget_artwork_desc">Album artwork</string>
+    <string name="widget_idle_title">Not playing</string>
+    <string name="widget_idle_artist">Tap to open Velocity</string>
+    <string name="widget_mini_label">Velocity Mini (4×1)</string>
+    <string name="widget_mini_desc">Compact dark pill player with playback controls</string>
+    <string name="widget_card_label">Velocity Card (4×2)</string>
+    <string name="widget_card_desc">Large album artwork card with playback controls</string>
+    <string name="widget_square_label">Velocity Square (2×2)</string>
+    <string name="widget_square_desc">Full artwork square tile with quick play/pause</string>
+    <string name="widget_glass_label">Velocity Glass (4×1)</string>
+    <string name="widget_glass_desc">Light frosted glass bar matching the Velocity dock</string>
+    <string name="widget_now_playing_label">Velocity Now Playing (4×2)</string>
+    <string name="widget_now_playing_desc">Shows the current song with a full-width switcher bar</string>
+    <string name="widget_status_playing">NOW PLAYING</string>
+    <string name="widget_status_paused">PAUSED</string>
     <string name="library_spotify_load_failed">Couldn’t load Spotify playlists.</string>
     <string name="library_spotify_auth_failed">Spotify rejected the session. Reconnect Spotify in Settings → Integrations.</string>
     <string name="library_spotify_access_denied">Spotify denied access to these playlists. Reconnect the account or check playlist access.</string>

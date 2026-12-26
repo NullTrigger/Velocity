@@ -347,12 +347,14 @@ fun PlayerEdgeBackdrop(
                                 brush = Brush.verticalGradient(
                                     0f to Color.White,
                                     fadeStart to Color.White,
-                                    // Eased out, so the cover melts into the
-                                    // bed instead of fading at a constant rate.
-                                    (fadeStart + (1f - fadeStart) * 0.35f) to
-                                        Color.White.copy(alpha = 0.62f),
-                                    (fadeStart + (1f - fadeStart) * 0.7f) to
-                                        Color.White.copy(alpha = 0.24f),
+                                    // Long, silky ease-out curve so the cover melts
+                                    // effortlessly into the colour wash behind the title.
+                                    (fadeStart + (1f - fadeStart) * 0.25f) to
+                                        Color.White.copy(alpha = 0.78f),
+                                    (fadeStart + (1f - fadeStart) * 0.50f) to
+                                        Color.White.copy(alpha = 0.48f),
+                                    (fadeStart + (1f - fadeStart) * 0.75f) to
+                                        Color.White.copy(alpha = 0.18f),
                                     1f to Color.Transparent,
                                 ),
                                 blendMode = BlendMode.DstIn,
@@ -384,22 +386,22 @@ fun PlayerEdgeBackdrop(
 }
 
 /** Where the art starts to dissolve into the bed, as a fraction of the screen. */
-private const val FADE_START = 0.52f
+private const val FADE_START = 0.44f
 
 /** Where the art has dissolved completely, as a fraction of the screen. */
-private const val ART_FADE_END = 0.70f
+private const val ART_FADE_END = 0.74f
 
 /** The bed's blur radius. */
-private val BED_BLUR_RADIUS = 70.dp
+private val BED_BLUR_RADIUS = 80.dp
 
 /** The bed's enlargement, so the blur has something to smear. */
-private const val BED_SCALE = 1.15f
+private const val BED_SCALE = 1.18f
 
-/** How much colour is left in the bed before the tint goes over it. */
-private const val MONOCHROME_SATURATION = 0.35f
+/** How much colour is left in the bed so the lower wash stays rich and vibrant. */
+private const val MONOCHROME_SATURATION = 0.65f
 
 /** The dominant colour's share over the bed. */
-private const val DOMINANT_OVERLAY = 0.40f
+private const val DOMINANT_OVERLAY = 0.34f
 
 /** The screen's top corners, rounded like a phone frame. */
 private val FRAME_CORNER = 30.dp

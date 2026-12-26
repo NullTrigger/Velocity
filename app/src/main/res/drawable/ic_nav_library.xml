@@ -1,23 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Copyright (C) 2026 The Spartial Music Authors.
+  Copyright (C) 2026 The Velocity Authors.
   Licensed under GPL-3.0-or-later. See LICENSE.
 
-  Library glyph, Phosphor "stack" fill weight (MIT), converted to a
-  VectorDrawable. Tinted by the Icon that renders it.
+  Library (selected) glyph: bolder three standing books (two upright, one leaning).
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="256"
-    android:viewportHeight="256">
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Left book -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M220,169.09l-92,53.65L36,169.09A8,8,0,0,0,28,182.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,169.09Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.25"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5,4.8 L8.4,4.8 Q8.9,4.8 8.9,5.3 L8.9,18.7 Q8.9,19.2 8.4,19.2 L5,19.2 Q4.5,19.2 4.5,18.7 L4.5,5.3 Q4.5,4.8 5,4.8 Z" />
+    <!-- Middle book -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.25"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M10.8,5.6 L13.8,5.6 Q14.3,5.6 14.3,6.1 L14.3,18.7 Q14.3,19.2 13.8,19.2 L10.8,19.2 Q10.3,19.2 10.3,18.7 L10.3,6.1 Q10.3,5.6 10.8,5.6 Z" />
+    <!-- Right leaning book -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M28,86.91l96,56a8,8,0,0,0,8.06,0l96-56a8,8,0,0,0,0-13.82l-96-56a8,8,0,0,0-8.06,0l-96,56a8,8,0,0,0,0,13.82Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.25"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M15.4,6.4 L18.2,5.6 L21.0,18.0 L18.2,18.8 Z" />
+    <!-- Spine bars -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:pathData="M4.8,8.5 L8.6,8.5 M4.8,15.6 L8.6,15.6 M10.6,9.2 L14.0,9.2 M10.6,15.6 L14.0,15.6" />
 </vector>

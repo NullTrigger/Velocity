@@ -6,6 +6,7 @@
 package app.nodes.ui.screens.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,15 +60,13 @@ import app.nodes.ui.components.SegmentedFilter
 import app.nodes.ui.components.AddToPlaylistBus
 import app.nodes.ui.components.SongRow
 import app.nodes.ui.components.TrackMenuButton
-import app.nodes.ui.components.glass
 import app.nodes.ui.components.trackSupportingLine
 import app.nodes.ui.navigation.Routes
 import app.nodes.ui.screens.player.PlayerViewModel
-import app.nodes.ui.theme.SpartialBlack
-import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialSpacing
 import app.nodes.ui.theme.SpartialType
-import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
+import app.nodes.ui.theme.VelocityLightBars
 
 private data class BrowseEntry(
     val gradientIndex: Int,
@@ -128,21 +128,25 @@ fun SearchScreen(
         }
     }
 
+    VelocityLightBars()
+
     Column(
         Modifier
             .fillMaxSize()
-            .background(SpartialBlack),
+            .background(VelocityColors.Page),
     ) {
         PageHeader(
             title = stringResource(R.string.search_title),
             subtitle = stringResource(R.string.search_idle),
             back = onBack,
+            light = true,
         )
 
         SearchField(
             query = state.query,
             onQueryChange = viewModel::setQuery,
             onSearch = viewModel::submit,
+            light = true,
             modifier = Modifier.padding(
                 start = SpartialSpacing.gutter,
                 end = SpartialSpacing.gutter,
@@ -174,13 +178,19 @@ fun SearchScreen(
         ) {
             if (state.query.isBlank()) {
                 item(key = "genres-head") {
-                    SectionHeader(title = stringResource(R.string.search_your_genres))
+                    SectionHeader(
+                        title = stringResource(R.string.search_your_genres),
+                        light = true,
+                    )
                 }
                 genreRows(genres) { entry ->
                     viewModel.useRecent(entry.query)
                 }
                 item(key = "browse-head") {
-                    SectionHeader(title = stringResource(R.string.search_browse_music))
+                    SectionHeader(
+                        title = stringResource(R.string.search_browse_music),
+                        light = true,
+                    )
                 }
                 genreRows(browse) { entry ->
                     // Charts is the Trending page, reached from here now that
@@ -195,12 +205,13 @@ fun SearchScreen(
                     ErrorState(
                         error = error,
                         onRetry = viewModel::retry,
+                        light = true,
                     )
                 }
             }
 
             if (state.loading && state.results.isEmpty()) {
-                item(key = "loading") { LoadingRows() }
+                item(key = "loading") { LoadingRows(light = true) }
             }
 
             if (state.searched &&
@@ -212,6 +223,7 @@ fun SearchScreen(
                     EmptyState(
                         title = stringResource(R.string.search_title),
                         description = stringResource(R.string.search_no_results, state.query),
+                        light = true,
                     )
                 }
             }
@@ -228,6 +240,7 @@ fun SearchScreen(
                         options = filters,
                         selectedIndex = state.filter.ordinal,
                         onSelect = { index -> viewModel.setFilter(SearchFilter.entries[index]) },
+                        light = true,
                         modifier = Modifier.padding(
                             horizontal = SpartialSpacing.gutter,
                             vertical = 10.dp,
@@ -239,7 +252,10 @@ fun SearchScreen(
                     SearchFilter.ALL -> {
                         if (state.artists.isNotEmpty()) {
                             item(key = "artists-head") {
-                                SectionHeader(title = stringResource(R.string.search_group_artists))
+                                SectionHeader(
+                                    title = stringResource(R.string.search_group_artists),
+                                    light = true,
+                                )
                             }
                             item(key = "artists-rail") {
                                 LazyRow(
@@ -252,6 +268,7 @@ fun SearchScreen(
                                             artworkUri = artist.artworkUri,
                                             onClick = { onOpenArtist(artist.name) },
                                             size = 76.dp,
+                                            light = true,
                                         )
                                     }
                                 }
@@ -259,7 +276,10 @@ fun SearchScreen(
                         }
                         if (state.albums.isNotEmpty()) {
                             item(key = "albums-head") {
-                                SectionHeader(title = stringResource(R.string.search_group_albums))
+                                SectionHeader(
+                                    title = stringResource(R.string.search_group_albums),
+                                    light = true,
+                                )
                             }
                             item(key = "albums-rail") {
                                 LazyRow(
@@ -277,7 +297,10 @@ fun SearchScreen(
                             }
                         }
                         item(key = "songs-head") {
-                            SectionHeader(title = stringResource(R.string.search_group_songs))
+                            SectionHeader(
+                                title = stringResource(R.string.search_group_songs),
+                                light = true,
+                            )
                         }
                         songItems(
                             state = state,
@@ -313,6 +336,7 @@ fun SearchScreen(
                                         R.string.search_no_results,
                                         state.query,
                                     ),
+                                    light = true,
                                 )
                             }
                         } else {
@@ -351,6 +375,7 @@ fun SearchScreen(
                                         R.string.search_no_results,
                                         state.query,
                                     ),
+                                    light = true,
                                 )
                             }
                         } else {
@@ -380,7 +405,7 @@ private fun ChipRow(
             Text(
                 text = label.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 modifier = Modifier.padding(horizontal = SpartialSpacing.gutter),
             )
         }
@@ -391,14 +416,16 @@ private fun ChipRow(
             items(values, key = { it }) { term ->
                 Box(
                     Modifier
-                        .glass(CircleShape)
+                        .clip(CircleShape)
+                        .background(VelocityColors.PageSoft)
+                        .border(1.dp, VelocityColors.CardLine, CircleShape)
                         .clickable { onClick(term) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     Text(
                         text = term,
                         style = MaterialTheme.typography.labelMedium,
-                        color = SpartialWhite,
+                        color = VelocityColors.Ink,
                         maxLines = 1,
                     )
                 }
@@ -456,6 +483,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.songItems(
             onToggleLike = { onToggleLike(track) },
             showDownload = false,
             active = track.id == activeId,
+            activeTint = VelocityColors.Indigo,
+            light = true,
             menu = {
                 TrackMenuButton(
                     onPlayNext = { onPlayNext(track) },
@@ -470,6 +499,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.songItems(
                     onViewAlbum = track.album?.takeIf { it.isNotBlank() }?.let { album ->
                         { onOpenAlbum(album, track.albumId) }
                     },
+                    light = true,
                 )
             },
         )
@@ -500,14 +530,14 @@ private fun AlbumResultCard(
         Text(
             text = album.name,
             style = SpartialType.rowTitle,
-            color = SpartialWhite,
+            color = VelocityColors.Ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = stringResource(R.string.collection_track_count, album.trackCount),
             style = SpartialType.rowMeta,
-            color = SpartialGrey,
+            color = VelocityColors.InkSoft,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -538,21 +568,21 @@ private fun ArtistResultRow(
             Text(
                 text = artist.name,
                 style = SpartialType.rowTitle,
-                color = SpartialWhite,
+                color = VelocityColors.Ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(R.string.artist_songs_count, artist.trackCount),
                 style = SpartialType.rowMeta,
-                color = SpartialGrey,
+                color = VelocityColors.InkSoft,
                 maxLines = 1,
             )
         }
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = SpartialGrey,
+            tint = VelocityColors.InkSoft,
             modifier = Modifier.size(22.dp),
         )
     }

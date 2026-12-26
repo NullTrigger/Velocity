@@ -174,6 +174,9 @@ class PlaybackController @Inject constructor(
 
     private var sleepJob: Job? = null
 
+    /** End of the A-B repeat region in milliseconds; null while the B point is unset. */
+    private var abRepeatEndMs: Long? = null
+
     /**
      * Tracks whose stream URL has already been re-minted once. A googlevideo URL
      * is short-lived and bound to the request that produced it, so a 403 is
@@ -339,6 +342,7 @@ class PlaybackController @Inject constructor(
                                 durationMs = player.duration.takeIf { it > 0L } ?: state.durationMs,
                             )
                         }
+                        enforceAbRepeat(player.currentPosition.coerceAtLeast(0L))
                         prefetchUpcoming()
                         trimPlayedItems(player)
                         // The position is written about every 15 seconds while
@@ -1687,6 +1691,75 @@ class PlaybackController @Inject constructor(
     }
 
     fun clearMessage() = _state.update { it.copy(message = null) }
+
+    /**
+     * Places the A-B repeat points on the track that is playing.
+     *
+     * The first call sets A at the current position and clears any old region;
+     * the second sets B and starts looping between the two; a third clears it.
+     * A B point at or before A is rejected rather than silently swapping, so a
+     * stray tap cannot produce an empty loop the player would spin on.
+     */
+    fun cycleAbRepeat() {
+        val current = _state.value
+        val position = current.positionMs.coerceAtLeast(0L)
+        val start = current.abRepeatStartMs
+        val end = current.abRepeatEndMs
+        when {
+            start == null -> {
+                _state.update {
+                    it.copy(abRepeatStartMs = position, abRepeatEndMs = null)
+                }
+                _state.update { it.copy(message = context.getString(R.string.player_ab_point_a)) }
+            }
+
+            end == null -> {
+                if (position <= start + MIN_AB_REPEAT_MS) {
+                    _state.update {
+                        it.copy(
+                            abRepeatStartMs = null,
+                            abRepeatEndMs = null,
+                            message = context.getString(R.string.player_ab_too_short),
+                        )
+                    }
+                    return
+                }
+                _state.update { it.copy(abRepeatEndMs = position) }
+                _state.update { it.copy(message = context.getString(R.string.player_ab_looping)) }
+            }
+
+            else -> {
+                _state.update {
+                    it.copy(
+                        abRepeatStartMs = null,
+                        abRepeatEndMs = null,
+                        message = context.getString(R.string.player_ab_cleared),
+                    )
+                }
+            }
+        }
+        abRepeatEndMs = _state.value.abRepeatEndMs
+    }
+
+    /** Drops the loop without a message; a new track starts clean. */
+    private fun clearAbRepeat() {
+        if (_state.value.abRepeatStartMs == null && _state.value.abRepeatEndMs == null) return
+        abRepeatEndMs = null
+        _state.update { it.copy(abRepeatStartMs = null, abRepeatEndMs = null) }
+    }
+
+    /**
+     * Returns to A once the playhead has passed B. Called from the position
+     * tick, which already runs on every frame while playing and already holds
+     * a fresh position; a separate timer would only drift against it.
+     */
+    private fun enforceAbRepeat(positionMs: Long) {
+        val start = _state.value.abRepeatStartMs ?: return
+        val end = abRepeatEndMs ?: return
+        if (positionMs < end) return
+        runCatching { controller?.seekTo(start) }
+        _state.update { it.copy(positionMs = start) }
+    }
 
     private fun syncFromController() {
         val player = controller ?: return

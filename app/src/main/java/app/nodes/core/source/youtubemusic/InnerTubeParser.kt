@@ -159,6 +159,21 @@ internal object InnerTubeParser {
         }
         walk(root)
 
+        val header = root["header"] as? JsonObject
+        val imageUrl = header?.let { h ->
+            listOf(
+                "musicImmersiveHeaderRenderer",
+                "musicVisualHeaderRenderer",
+                "musicHeaderRenderer",
+                "musicDetailHeaderRenderer",
+            ).firstNotNullOfOrNull { key ->
+                (h[key] as? JsonObject)?.let { renderer ->
+                    musicThumbnail(renderer)
+                        ?: (renderer["foregroundThumbnail"] as? JsonObject)?.let(::musicThumbnail)
+                }
+            } ?: musicThumbnail(h)
+        }
+
         val popular = shelves.firstOrNull { (title, _) ->
             title.contains("popular", ignoreCase = true) ||
                 title.equals("top songs", ignoreCase = true) ||
@@ -171,30 +186,42 @@ internal object InnerTubeParser {
                 heading.contains("single") ||
                 Regex("\\beps?\\b", RegexOption.IGNORE_CASE).containsMatchIn(title)
         }
+        fun isFeaturedPlaylistShelf(title: String): Boolean {
+            val heading = title.lowercase()
+            return heading.contains("featured on") || heading.contains("playlist") ||
+                heading.contains("featuring")
+        }
 
         // Use the album and release cards YouTube Music actually returns for
         // this artist. Popular-song album IDs are not a reliable ranking for
         // albums, so do not synthesize or guess cards from those songs.
         val topAlbums = shelves.filter { (title, _) ->
             val heading = title.lowercase()
-            !isNewReleaseShelf(title) && (
+            !isNewReleaseShelf(title) && !isFeaturedPlaylistShelf(title) && (
                 heading.contains("album") || heading.contains("discography") ||
                     heading.contains("popular release") || heading.contains("top release")
                 )
         }.flatMap { it.second }
             .filter { it.collectionId != null }
             .distinctBy { it.collectionId }
-            .take(6)
+            .take(10)
         val newReleases = shelves.filter { (title, _) -> isNewReleaseShelf(title) }
             .flatMap { it.second }
             .filter { it.collectionId != null }
             .distinctBy { it.collectionId }
-            .take(6)
+            .take(10)
+        val featuredPlaylists = shelves.filter { (title, _) -> isFeaturedPlaylistShelf(title) }
+            .flatMap { it.second }
+            .filter { it.collectionId != null }
+            .distinctBy { it.collectionId }
+            .take(10)
 
         return ArtistPage(
+            imageUrl = imageUrl,
             popularSongs = popular,
             topAlbums = topAlbums,
             newReleases = newReleases,
+            featuredPlaylists = featuredPlaylists,
         )
     }
 

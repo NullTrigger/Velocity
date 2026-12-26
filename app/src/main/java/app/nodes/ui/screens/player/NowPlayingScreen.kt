@@ -50,6 +50,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Album
@@ -58,7 +59,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
-import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
@@ -66,9 +66,9 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAddCheck
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Person
@@ -102,6 +102,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
@@ -111,6 +112,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
@@ -1748,17 +1750,18 @@ private fun PlayerDock(
         }
 
         Spacer(Modifier.height(24.dp))
+        val transportTint = Color.White.copy(alpha = 0.94f)
         PlayerProgress(
             state = state,
             sourceName = sourceName,
             audioFormat = track.audioFormat,
-            accent = palette.accent,
+            accent = transportTint,
             onSeek = onSeek,
         )
         Spacer(Modifier.height(24.dp))
         PlayerTransport(
             state = state,
-            accent = palette.accent,
+            accent = transportTint,
             onPlayPause = onPlayPause,
             onPrevious = onPrevious,
             onNext = onNext,
@@ -1784,6 +1787,14 @@ private fun ControlsActionRow(
     val haptics = LocalHapticFeedback.current
     val lyricsLabel = stringResource(R.string.player_lyrics)
     val queueLabel = stringResource(R.string.player_queue)
+    val actionRim = remember {
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.48f),
+                Color.White.copy(alpha = 0.16f),
+            ),
+        )
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1791,28 +1802,25 @@ private fun ControlsActionRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Row 1: a 44dp glass circle (lyrics, quote-bubble glyph), the glass
-        // capsule, and the queue glass circle - all frosted Liquid Glass: a
-        // deep blur of the artwork behind them, grain in the frost, the
-        // specular rim and the chromatic edge where light catches it.
+        // Row 1: clear translucent liquid-glass lyrics bubble, center action
+        // capsule (star, music note, more), and queue list circle - matching
+        // the reference Apple-style liquid glass optics.
         Box(
             modifier = Modifier
                 .liquidGlassTouch(lyricsTouch)
-                .size(43.dp)
+                .size(44.dp)
                 .liquidGlass(
                     rememberGlassBlur(hazeState),
                     CircleShape,
                     lyricsTouch,
-                    whiteOverlay = LiquidGlassDefaults.whiteOverlayFrosted,
-                    blurRadius = LiquidGlassDefaults.playerBlurRadius,
-                    noiseFactor = LiquidGlassDefaults.playerGrain,
-                    // No backdrop blur below API 31, where a 12% fill over the
-                    // artwork would leave nothing visible but a hairline.
-                    fallbackOverlay = LiquidGlassDefaults.whiteOverlayFrostedFallback,
-                    // A touch more lift than the bar's glass: these sit on the
-                    // artwork, and the shadow is what separates them from it.
-                    shadowElevation = 26,
-                    shadowAlpha = 0.30f,
+                    whiteOverlay = 0.10f,
+                    borderWidth = 1.dp,
+                    borderBrush = actionRim,
+                    blurRadius = 20.dp,
+                    noiseFactor = 0.03f,
+                    fallbackOverlay = 0.22f,
+                    shadowElevation = 10,
+                    shadowAlpha = 0.14f,
                 )
                 .liquidGlassPress(lyricsTouch, haptics)
                 .clickable(role = Role.Button, onClick = onOpenLyrics)
@@ -1820,31 +1828,29 @@ private fun ControlsActionRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.Rounded.FormatQuote,
+                painter = painterResource(R.drawable.ic_player_lyrics_bubble),
                 contentDescription = null,
                 tint = SpartialWhite,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(21.dp),
             )
         }
         Box(
             modifier = Modifier
                 .liquidGlassTouch(capsuleTouch)
-                .width(139.dp)
-                .height(43.dp)
+                .width(148.dp)
+                .height(44.dp)
                 .liquidGlass(
                     rememberGlassBlur(hazeState),
                     CircleShape,
                     capsuleTouch,
-                    whiteOverlay = LiquidGlassDefaults.whiteOverlayFrosted,
-                    blurRadius = LiquidGlassDefaults.playerBlurRadius,
-                    noiseFactor = LiquidGlassDefaults.playerGrain,
-                    // No backdrop blur below API 31, where a 12% fill over the
-                    // artwork would leave nothing visible but a hairline.
-                    fallbackOverlay = LiquidGlassDefaults.whiteOverlayFrostedFallback,
-                    // A touch more lift than the bar's glass: these sit on the
-                    // artwork, and the shadow is what separates them from it.
-                    shadowElevation = 26,
-                    shadowAlpha = 0.30f,
+                    whiteOverlay = 0.10f,
+                    borderWidth = 1.dp,
+                    borderBrush = actionRim,
+                    blurRadius = 20.dp,
+                    noiseFactor = 0.03f,
+                    fallbackOverlay = 0.22f,
+                    shadowElevation = 10,
+                    shadowAlpha = 0.14f,
                 )
                 .liquidGlassPress(capsuleTouch, haptics),
         ) {
@@ -1860,7 +1866,7 @@ private fun ControlsActionRow(
                     onClick = onToggleLike,
                 )
                 DockAction(
-                    icon = Icons.AutoMirrored.Rounded.PlaylistAddCheck,
+                    icon = Icons.Rounded.MusicNote,
                     contentDescription = stringResource(R.string.player_add_to_playlist),
                     tint = SpartialWhite,
                     onClick = onAddToPlaylist,
@@ -1881,16 +1887,14 @@ private fun ControlsActionRow(
                     rememberGlassBlur(hazeState),
                     CircleShape,
                     queueTouch,
-                    whiteOverlay = LiquidGlassDefaults.whiteOverlayFrosted,
-                    blurRadius = LiquidGlassDefaults.playerBlurRadius,
-                    noiseFactor = LiquidGlassDefaults.playerGrain,
-                    // No backdrop blur below API 31, where a 12% fill over the
-                    // artwork would leave nothing visible but a hairline.
-                    fallbackOverlay = LiquidGlassDefaults.whiteOverlayFrostedFallback,
-                    // A touch more lift than the bar's glass: these sit on the
-                    // artwork, and the shadow is what separates them from it.
-                    shadowElevation = 26,
-                    shadowAlpha = 0.30f,
+                    whiteOverlay = 0.10f,
+                    borderWidth = 1.dp,
+                    borderBrush = actionRim,
+                    blurRadius = 20.dp,
+                    noiseFactor = 0.03f,
+                    fallbackOverlay = 0.22f,
+                    shadowElevation = 10,
+                    shadowAlpha = 0.14f,
                 )
                 .liquidGlassPress(queueTouch, haptics)
                 .clickable(role = Role.Button, onClick = onOpenQueue)
@@ -1898,10 +1902,10 @@ private fun ControlsActionRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                imageVector = Icons.AutoMirrored.Rounded.FormatListBulleted,
                 contentDescription = null,
                 tint = SpartialWhite,
-                modifier = Modifier.size(21.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
     }
@@ -2197,14 +2201,33 @@ private fun PlayerTransport(
                 },
             )
         }
-        CircleIconButton(
-            icon = Icons.Rounded.FastRewind,
-            contentDescription = stringResource(R.string.action_previous),
-            onClick = onPrevious,
-            tint = accent,
-            size = 52.dp,
-            iconSize = 34.dp,
+        // Bare Previous / Play / Next icons with no circular borders around them.
+        val prevTouch = rememberLiquidTouch()
+        val prevScale by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (prevTouch.isPressed) 0.88f else 1f,
+            animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+            label = "prevScale",
         )
+        Box(
+            modifier = Modifier
+                .liquidGlassTouch(prevTouch)
+                .size(54.dp)
+                .scale(prevScale)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onPrevious,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.FastRewind,
+                contentDescription = stringResource(R.string.action_previous),
+                tint = accent,
+                modifier = Modifier.size(38.dp),
+            )
+        }
         // Play/pause: the largest control at 64dp, press scales to ~0.9 on a
         // spring, glyph crossfades with play state.
         Box(
@@ -2230,17 +2253,35 @@ private fun PlayerTransport(
                     if (state.isPlaying) R.string.action_pause else R.string.action_play,
                 ),
                 tint = accent,
-                modifier = Modifier.size(46.dp),
+                modifier = Modifier.size(50.dp),
             )
         }
-        CircleIconButton(
-            icon = Icons.Rounded.FastForward,
-            contentDescription = stringResource(R.string.action_next),
-            onClick = onNext,
-            tint = accent,
-            size = 52.dp,
-            iconSize = 34.dp,
+        val nextTouch = rememberLiquidTouch()
+        val nextScale by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (nextTouch.isPressed) 0.88f else 1f,
+            animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+            label = "nextScale",
         )
+        Box(
+            modifier = Modifier
+                .liquidGlassTouch(nextTouch)
+                .size(54.dp)
+                .scale(nextScale)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onNext,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.FastForward,
+                contentDescription = stringResource(R.string.action_next),
+                tint = accent,
+                modifier = Modifier.size(38.dp),
+            )
+        }
         // The last slot holds both shuffle and repeat: the icon shows whichever
         // is active, a tap toggles shuffle and a long press cycles the repeat
         // mode, so neither function was lost.

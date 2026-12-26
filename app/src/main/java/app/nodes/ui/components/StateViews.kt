@@ -11,6 +11,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -93,12 +94,21 @@ fun ErrorState(
     modifier: Modifier = Modifier,
     title: String = stringResource(R.string.source_error),
     onRetry: (() -> Unit)? = null,
+    light: Boolean = false,
 ) {
+    val cardModifier = if (light) {
+        Modifier
+            .background(VelocityColors.PageSoft, RoundedCornerShape(22.dp))
+            .border(1.dp, VelocityColors.CardLine, RoundedCornerShape(22.dp))
+    } else {
+        Modifier.glass(RoundedCornerShape(22.dp), scrim = 0.35f)
+    }
+    val secondaryColor = if (light) VelocityColors.InkSoft else SpartialGrey
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 18.dp)
-            .glass(RoundedCornerShape(22.dp), scrim = 0.35f)
+            .then(cardModifier)
             .padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -106,19 +116,19 @@ fun ErrorState(
         Icon(
             imageVector = Icons.Rounded.CloudOff,
             contentDescription = null,
-            tint = SpartialGrey,
+            tint = secondaryColor,
             modifier = Modifier.size(28.dp),
         )
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium,
-            color = SpartialWhite,
+            color = if (light) VelocityColors.Ink else SpartialWhite,
             textAlign = TextAlign.Center,
         )
         Text(
             text = sourceErrorMessage(error),
             style = MaterialTheme.typography.bodySmall,
-            color = SpartialGrey,
+            color = secondaryColor,
             textAlign = TextAlign.Center,
         )
         if (onRetry != null) {
@@ -127,6 +137,7 @@ fun ErrorState(
                 text = stringResource(R.string.action_retry),
                 onClick = onRetry,
                 style = PillStyle.Glass,
+                light = light,
             )
         }
     }
@@ -137,6 +148,7 @@ fun ErrorState(
 fun LoadingRows(
     modifier: Modifier = Modifier,
     count: Int = 4,
+    light: Boolean = false,
 ) {
     val transition = rememberInfiniteTransition(label = "skeletons")
     val alpha by transition.animateFloat(
@@ -148,6 +160,8 @@ fun LoadingRows(
         ),
         label = "skeleton-alpha",
     )
+    val base = if (light) VelocityColors.Ink else Color.White
+    val secondaryColor = if (light) VelocityColors.InkSoft else SpartialGrey
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -167,8 +181,8 @@ fun LoadingRows(
                         .background(
                             Brush.linearGradient(
                                 listOf(
-                                    Color.White.copy(alpha = alpha + 0.04f),
-                                    Color.White.copy(alpha = alpha),
+                                    base.copy(alpha = alpha + 0.04f),
+                                    base.copy(alpha = alpha),
                                 ),
                             ),
                             RoundedCornerShape(14.dp),
@@ -180,13 +194,13 @@ fun LoadingRows(
                         Modifier
                             .fillMaxWidth(0.64f)
                             .height(12.dp)
-                            .background(Color.White.copy(alpha = alpha + 0.04f), CircleShape),
+                            .background(base.copy(alpha = alpha + 0.04f), CircleShape),
                     )
                     Box(
                         Modifier
                             .fillMaxWidth(0.4f)
                             .height(10.dp)
-                            .background(Color.White.copy(alpha = alpha), CircleShape),
+                            .background(base.copy(alpha = alpha), CircleShape),
                     )
                 }
             }
@@ -199,7 +213,7 @@ fun LoadingRows(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CircularProgressIndicator(
-                color = SpartialGrey,
+                color = secondaryColor,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(16.dp),
             )
@@ -207,7 +221,7 @@ fun LoadingRows(
             Text(
                 text = stringResource(R.string.label_loading),
                 style = MaterialTheme.typography.labelMedium,
-                color = SpartialGrey,
+                color = secondaryColor,
             )
         }
     }

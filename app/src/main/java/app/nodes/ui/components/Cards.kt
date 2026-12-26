@@ -48,6 +48,7 @@ import app.nodes.ui.theme.SpartialBlack
 import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialType
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 import kotlin.math.abs
 
 /**
@@ -320,6 +321,7 @@ fun ArtistAvatar(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 84.dp,
+    light: Boolean = false,
 ) {
     // As in ArtworkCard: no clip across the label, or the rounded corner eats
     // the first letter of the artist's name.
@@ -341,7 +343,7 @@ fun ArtistAvatar(
         Text(
             text = artist,
             style = SpartialType.rowMeta,
-            color = SpartialWhite,
+            color = if (light) VelocityColors.Ink else SpartialWhite,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

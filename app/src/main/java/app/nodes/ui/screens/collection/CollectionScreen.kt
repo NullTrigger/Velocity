@@ -5,7 +5,10 @@
 
 package app.nodes.ui.screens.collection
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -38,10 +41,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -161,7 +169,10 @@ class CollectionViewModel @Inject constructor(
     fun followArtist() {
         if (kind != CollectionKind.ARTIST || name.isBlank()) return
         viewModelScope.launch {
-            val image = _state.value.tracks.firstNotNullOfOrNull { it.artworkUri }
+            val image = artistPage.imageUrl
+                ?: _state.value.tracks.firstNotNullOfOrNull { it.artworkUri }
+                ?: artistPage.topAlbums.firstNotNullOfOrNull { it.artworkUri }
+                ?: artistPage.newReleases.firstNotNullOfOrNull { it.artworkUri }
             follows.follow(
                 artistId = app.nodes.core.data.FollowRepository.artistIdFor(name),
                 sourceId = app.nodes.core.model.SourceId.LOCAL,
@@ -181,7 +192,8 @@ class CollectionViewModel @Inject constructor(
                 artistId = artistId,
                 sourceId = source,
                 name = name,
-                imageUrl = _state.value.tracks.firstNotNullOfOrNull { it.artworkUri },
+                imageUrl = artistPage.imageUrl
+                    ?: _state.value.tracks.firstNotNullOfOrNull { it.artworkUri },
                 followedAt = System.currentTimeMillis(),
             )
             follows.unfollow(artistId, source)
@@ -244,7 +256,9 @@ class CollectionViewModel @Inject constructor(
                             is SourceResult.Failure -> Unit
                         }
                     }
-                    library.cacheTracks(artistPage.topAlbums + artistPage.newReleases)
+                    library.cacheTracks(
+                        artistPage.topAlbums + artistPage.newReleases + artistPage.featuredPlaylists,
+                    )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -354,7 +368,11 @@ fun CollectionScreen(
         )
         return
     }
-    val artworkUri = tracks.firstNotNullOfOrNull { it.artworkUri }
+    val artworkUri = state.artistPage.imageUrl
+        ?: tracks.firstNotNullOfOrNull { it.artworkUri }
+        ?: state.artistPage.topAlbums.firstNotNullOfOrNull { it.artworkUri }
+        ?: state.artistPage.newReleases.firstNotNullOfOrNull { it.artworkUri }
+        ?: state.artistPage.featuredPlaylists.firstNotNullOfOrNull { it.artworkUri }
     val tint = rememberArtworkTint(artworkUri, title)
     val allLiked = tracks.isNotEmpty() && tracks.all { it.id in likedIds }
 
@@ -385,17 +403,32 @@ fun CollectionScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(10.dp))
-                    Artwork(
-                        artworkUri = artworkUri,
-                        title = title,
-                        modifier = Modifier.size(if (viewModel.kind == CollectionKind.ARTIST) 156.dp else 190.dp),
-                        shape = if (viewModel.kind == CollectionKind.ARTIST) {
-                            CircleShape
-                        } else {
-                            RoundedCornerShape(26.dp)
-                        },
-                        targetPx = 900,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(168.dp)
+                            .shadow(
+                                elevation = 18.dp,
+                                shape = CircleShape,
+                                clip = false,
+                                ambientColor = Color.Black.copy(alpha = 0.32f),
+                                spotColor = Color.Black.copy(alpha = 0.32f),
+                            )
+                            .clip(CircleShape)
+                            .border(
+                                width = 1.5.dp,
+                                color = Color.White.copy(alpha = 0.28f),
+                                shape = CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Artwork(
+                            artworkUri = artworkUri,
+                            title = title,
+                            modifier = Modifier.fillMaxSize(),
+                            shape = CircleShape,
+                            targetPx = 900,
+                        )
+                    }
                     Spacer(Modifier.height(18.dp))
                     Text(
                         text = stringResource(
@@ -495,21 +528,30 @@ fun CollectionScreen(
             }
 
             if (viewModel.kind == CollectionKind.ARTIST) {
-                if (state.artistPage.topAlbums.isNotEmpty()) {
-                    item(key = "artist-top-album") {
-                        ArtistCollectionShelf(
-                            title = stringResource(R.string.artist_top_album),
-                            tracks = state.artistPage.topAlbums,
+                if (state.artistPage.newReleases.isNotEmpty()) {
+                    item(key = "artist-new-releases") {
+                        ArtistSmallSquareShelf(
+                            title = stringResource(R.string.artist_new_releases),
+                            items = state.artistPage.newReleases,
                             onOpenAlbum = onOpenAlbum,
                         )
                     }
                 }
-                if (state.artistPage.newReleases.isNotEmpty()) {
-                    item(key = "artist-new-releases") {
-                        ArtistCollectionShelf(
-                            title = stringResource(R.string.artist_new_releases),
-                            tracks = state.artistPage.newReleases,
+                if (state.artistPage.topAlbums.isNotEmpty()) {
+                    item(key = "artist-top-album") {
+                        ArtistSmallSquareShelf(
+                            title = stringResource(R.string.artist_top_album),
+                            items = state.artistPage.topAlbums,
                             onOpenAlbum = onOpenAlbum,
+                        )
+                    }
+                }
+                if (state.artistPage.featuredPlaylists.isNotEmpty()) {
+                    item(key = "artist-featured-playlists") {
+                        ArtistFeaturedPlaylistShelf(
+                            title = stringResource(R.string.artist_featured_playlists),
+                            playlists = state.artistPage.featuredPlaylists,
+                            onOpenPlaylist = onOpenAlbum,
                         )
                     }
                 }
@@ -631,7 +673,9 @@ fun CollectionScreen(
                 }
 
                 !state.loading && tracks.isEmpty() &&
-                    state.artistPage.topAlbums.isEmpty() && state.artistPage.newReleases.isEmpty() -> item(key = "empty") {
+                    state.artistPage.topAlbums.isEmpty() &&
+                    state.artistPage.newReleases.isEmpty() &&
+                    state.artistPage.featuredPlaylists.isEmpty() -> item(key = "empty") {
                     EmptyState(
                         title = title,
                         description = stringResource(R.string.collection_empty),
@@ -645,26 +689,26 @@ fun CollectionScreen(
 }
 
 @Composable
-private fun ArtistCollectionShelf(
+private fun ArtistSmallSquareShelf(
     title: String,
-    tracks: List<Track>,
+    items: List<Track>,
     onOpenAlbum: (String, String?) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
         Text(
             text = title.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
             color = SpartialGrey,
             modifier = Modifier.padding(horizontal = SpartialSpacing.gutter, vertical = 8.dp),
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = SpartialSpacing.gutter),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(tracks, key = { it.collectionId ?: it.id }) { album ->
+            items(items, key = { it.collectionId ?: it.id }) { album ->
                 Column(
                     modifier = Modifier
-                        .width(132.dp)
+                        .width(104.dp)
                         .clickable {
                             album.collectionId?.let { onOpenAlbum(album.title, it) }
                         },
@@ -672,25 +716,114 @@ private fun ArtistCollectionShelf(
                     Artwork(
                         artworkUri = album.artworkUri,
                         title = album.title,
-                        modifier = Modifier.size(132.dp),
-                        shape = RoundedCornerShape(18.dp),
-                        targetPx = 420,
+                        modifier = Modifier
+                            .size(104.dp)
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(14.dp),
+                            ),
+                        shape = RoundedCornerShape(14.dp),
+                        targetPx = 360,
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(
                         text = album.title,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                         color = SpartialWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (album.artist.isNotBlank()) {
+                        Text(
+                            text = album.artist,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SpartialGrey,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtistFeaturedPlaylistShelf(
+    title: String,
+    playlists: List<Track>,
+    onOpenPlaylist: (String, String?) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 6.dp)) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+            color = SpartialGrey,
+            modifier = Modifier.padding(horizontal = SpartialSpacing.gutter, vertical = 8.dp),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = SpartialSpacing.gutter),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(playlists, key = { it.collectionId ?: it.id }) { playlist ->
+                Column(
+                    modifier = Modifier
+                        .width(120.dp)
+                        .clickable {
+                            playlist.collectionId?.let { onOpenPlaylist(playlist.title, it) }
+                        },
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(120.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(16.dp),
+                            ),
+                    ) {
+                        Artwork(
+                            artworkUri = playlist.artworkUri,
+                            title = playlist.title,
+                            modifier = Modifier.fillMaxSize(),
+                            shape = RoundedCornerShape(16.dp),
+                            targetPx = 420,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(6.dp)
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.56f))
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.artist_playlist_badge).uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                color = Color.White,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        text = album.artist,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SpartialGrey,
+                        text = playlist.title,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = SpartialWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    if (playlist.artist.isNotBlank()) {
+                        Text(
+                            text = playlist.artist,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SpartialGrey,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }

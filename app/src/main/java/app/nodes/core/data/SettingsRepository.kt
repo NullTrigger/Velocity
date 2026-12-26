@@ -92,6 +92,10 @@ data class AppSettings(
     val automix: Boolean = false,
     /** Fade length in seconds used by Automix. */
     val crossfadeSeconds: Int = 5,
+    /** Fold stereo output to mono (single earbud, hearing preference). */
+    val monoAudio: Boolean = false,
+    /** Balance the level of quiet and loud tracks while playing. */
+    val loudnessNormalization: Boolean = false,
     val keepScreenOn: Boolean = false,
     /**
      * Stop playback and take the media service down when the app is swiped out
@@ -154,6 +158,8 @@ class SettingsRepository @Inject constructor(
             savedPlaylistId = prefs[KEY_SAVED_PLAYLIST],
             automix = prefs[KEY_AUTOMIX] ?: false,
             crossfadeSeconds = prefs[KEY_CROSSFADE_SECONDS] ?: 5,
+            monoAudio = prefs[KEY_MONO_AUDIO] ?: false,
+            loudnessNormalization = prefs[KEY_LOUDNESS_NORMALIZATION] ?: false,
             keepScreenOn = prefs[KEY_KEEP_SCREEN_ON] ?: false,
             stopMusicOnTaskClear = prefs[KEY_STOP_MUSIC_ON_TASK_CLEAR] ?: false,
             sleepTimerEndsAt = prefs[KEY_SLEEP_TIMER_ENDS_AT] ?: 0L,
@@ -318,6 +324,12 @@ class SettingsRepository @Inject constructor(
     suspend fun setSkipSilence(enabled: Boolean) =
         dataStore.edit { it[KEY_SKIP_SILENCE] = enabled }
 
+    suspend fun setMonoAudio(enabled: Boolean) =
+        dataStore.edit { it[KEY_MONO_AUDIO] = enabled }
+
+    suspend fun setLoudnessNormalization(enabled: Boolean) =
+        dataStore.edit { it[KEY_LOUDNESS_NORMALIZATION] = enabled }
+
     suspend fun setAutomix(enabled: Boolean) =
         dataStore.edit { it[KEY_AUTOMIX] = enabled }
 
@@ -376,6 +388,8 @@ class SettingsRepository @Inject constructor(
         val KEY_CRASH_REPORTS = booleanPreferencesKey("crash_reports_enabled")
         val KEY_PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val KEY_SKIP_SILENCE = booleanPreferencesKey("skip_silence")
+        val KEY_MONO_AUDIO = booleanPreferencesKey("mono_audio")
+        val KEY_LOUDNESS_NORMALIZATION = booleanPreferencesKey("loudness_normalization")
         val KEY_AUTOMIX = booleanPreferencesKey("automix")
         val KEY_ANIMATED_COVERS = booleanPreferencesKey("animated_covers")
         val KEY_ANIMATED_COVERS_MOBILE = booleanPreferencesKey("animated_covers_mobile")

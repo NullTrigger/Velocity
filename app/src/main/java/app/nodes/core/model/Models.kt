@@ -160,9 +160,11 @@ data class PlaylistDetail(
 
 /** Artist shelves supplied by a provider's artist page, in provider order. */
 data class ArtistPage(
+    val imageUrl: String? = null,
     val popularSongs: List<Track> = emptyList(),
     val topAlbums: List<Track> = emptyList(),
     val newReleases: List<Track> = emptyList(),
+    val featuredPlaylists: List<Track> = emptyList(),
 )
 
 /** The outcome of adding a track to a local playlist. */

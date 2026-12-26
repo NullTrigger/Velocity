@@ -54,6 +54,10 @@ data class PlayerUiState(
     val infiniteQueue: Boolean = false,
     /** Quiet queue indicator while the next infinite-queue batch is fetched. */
     val isFindingMore: Boolean = false,
+    /** Loop region start in milliseconds; null when A-B repeat is off. */
+    val abRepeatStartMs: Long? = null,
+    /** Loop region end in milliseconds; set once the B point is placed. */
+    val abRepeatEndMs: Long? = null,
 ) {
     val progress: Float
         get() = if (durationMs > 0L) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
