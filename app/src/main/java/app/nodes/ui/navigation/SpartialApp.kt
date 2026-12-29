@@ -7,6 +7,7 @@ package app.nodes.ui.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -373,28 +374,37 @@ fun SpartialApp(startOnboarding: Boolean = false) {
                 popExitTransition = {
                     // The swipe-down gesture leaves the sheet somewhere between
                     // here and the bottom edge, and reports how far in
-                    // PlayerDismiss. The exit then covers only the distance
-                    // that is left, so closing continues the drag at the speed
-                    // of the finger instead of snapping the sheet back up to
-                    // slide a token quarter-screen and fade out under it.
+                    // PlayerDismiss. The exit covers only the distance that is
+                    // left, so closing continues the drag from where the finger
+                    // let go instead of snapping the sheet back up to slide a
+                    // token quarter-screen and fade out under it.
+                    //
+                    // A spring here restarts from rest: the stiff one hesitated
+                    // at the hand-over then surged, the damped one wobbled at the
+                    // bottom edge. An ease-out tween leaves at the finger's pace
+                    // and decelerates smoothly into the capsule, with its length
+                    // scaled to the distance still to travel.
                     val dragged = PlayerDismiss.fraction.coerceIn(0f, 1f)
                     if (dragged > 0.02f) {
-                        // The gesture ends with the sheet already moving at the
-                        // finger's speed, and a navigation transition cannot
-                        // inherit that speed, so it starts from rest: a slack
-                        // spring would visibly hesitate at the hand-over. This
-                        // one is stiff enough to look like the drag carried on,
-                        // and critically damped so nothing bounces back up from
-                        // the bottom edge.
+                        val remaining = 1f - dragged
+                        val tailMillis = (260f * remaining).toInt().coerceIn(120, 260)
                         slideOutOfContainer(
                             AnimatedContentTransitionScope.SlideDirection.Down,
-                            animationSpec = spring(dampingRatio = 0.9f, stiffness = 500f),
-                            targetOffset = { full -> (full * (1f - dragged)).toInt() },
+                            animationSpec = tween(
+                                durationMillis = tailMillis,
+                                easing = LinearOutSlowInEasing,
+                            ),
+                            targetOffset = { full -> (full * remaining).toInt() },
                         ) +
                             // The sheet keeps its body until it is nearly gone,
                             // then fades in the last instants: a card leaving,
                             // not a light switching off.
-                            fadeOut(tween(durationMillis = 150, delayMillis = 110))
+                            fadeOut(
+                                tween(
+                                    durationMillis = 140,
+                                    delayMillis = (tailMillis - 140).coerceAtLeast(0),
+                                ),
+                            )
                     } else {
                         // Closed from the chevron or the back gesture: there is
                         // no travel behind it, so the sheet slides toward the
@@ -576,7 +586,7 @@ fun SpartialApp(startOnboarding: Boolean = false) {
             // spring, so the two motions read as one handover rather than as a
             // bar appearing after a page disappears.
             enter = fadeIn(
-                tween(durationMillis = 200, delayMillis = if (barHandover) 150 else 0),
+                tween(durationMillis = 200, delayMillis = if (barHandover) 130 else 0),
             ) + slideInVertically(
                 animationSpec = spring(dampingRatio = 0.9f, stiffness = 400f),
             ) { height -> height / 5 },

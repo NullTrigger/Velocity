@@ -415,10 +415,9 @@ fun NowPlayingScreen(
                     PlayerDismiss.fraction = (dismissOffset / screenHeightPx).coerceIn(0f, 1f)
                     PlayerDismiss.handover = true
                     // Hand the gesture over to the navigation's exit
-                    // transition, which reads PlayerDismiss and slides only
-                    // the remaining distance - so the sheet keeps travelling
-                    // the moment the finger lets go instead of snapping back
-                    // to the top and sliding a token distance.
+                    // transition, which reads PlayerDismiss and glides the
+                    // sheet the rest of the way the moment the finger lets go
+                    // instead of snapping it back to the top.
                     onBack()
                 } else {
                     // A firm, non-bouncy return: the old low-bouncy spring
