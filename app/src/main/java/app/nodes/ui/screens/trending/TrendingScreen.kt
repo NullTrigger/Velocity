@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -64,6 +66,8 @@ import app.nodes.ui.components.AddToPlaylistBus
 import app.nodes.ui.components.Artwork
 import app.nodes.ui.components.sourceErrorMessage
 import app.nodes.ui.screens.player.PlayerViewModel
+import app.nodes.ui.screens.settings.YoutubeRegions
+import app.nodes.ui.screens.settings.regionLabel
 import app.nodes.ui.theme.SpartialSans
 import app.nodes.ui.theme.TheSignatureFamily
 import app.nodes.ui.theme.VelocityColors
@@ -177,6 +181,13 @@ fun TrendingScreen(
                 }
             }
 
+            item(key = "region") {
+                TrendingRegionPicker(
+                    selected = state.region,
+                    onSelect = viewModel::setRegion,
+                )
+            }
+
             if (tracks.isNotEmpty()) {
                 item(key = "fan") {
                     TrendingCoverFan(
@@ -232,6 +243,10 @@ fun TrendingScreen(
                             textAlign = TextAlign.Center,
                         )
                     }
+                }
+
+                item(key = "graph") {
+                    TrendingArtistGraph(tracks = tracks)
                 }
 
                 item(key = "transport") {
@@ -634,4 +649,77 @@ private fun TrendingNote(text: String) {
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 28.dp),
     )
+}
+
+/** Country chips that switch the chart to another region. */
+@Composable
+private fun TrendingRegionPicker(
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(YoutubeRegions, key = { it.first }) { (code, _) ->
+            val isSelected = code == selected
+            val shape = RoundedCornerShape(percent = 50)
+            Text(
+                text = regionLabel(code),
+                fontFamily = SpartialSans,
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 13.sp,
+                color = if (isSelected) VelocityColors.OnViolet else VelocityColors.Ink,
+                modifier = Modifier
+                    .clip(shape)
+                    .background(
+                        if (isSelected) VelocityColors.Indigo else VelocityColors.PageSoft,
+                    )
+                    .border(1.dp, VelocityColors.CardLine, shape)
+                    .clickable(role = Role.Button) { onSelect(code) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+/** Horizontal rank bars for the chart's leading tracks. */
+@Composable
+private fun TrendingArtistGraph(tracks: List<Track>) {
+    val top = tracks.take(10)
+    if (top.isEmpty()) return
+    val maxScore = top.size.toFloat()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 26.dp)
+            .padding(top = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        top.forEachIndexed { index, track ->
+            val fraction = (maxScore - index) / maxScore
+            Column {
+                Text(
+                    text = "${index + 1}. ${track.title}",
+                    fontFamily = SpartialSans,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = VelocityColors.Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(3.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(percent = 50))
+                        .background(VelocityColors.Indigo),
+                )
+            }
+        }
+    }
 }

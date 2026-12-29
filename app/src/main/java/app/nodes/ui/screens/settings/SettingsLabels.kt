@@ -12,8 +12,8 @@ import app.nodes.core.lyrics.LyricsProviders
 
 /**
  * Trending regions offered in Settings. This is the ISO 3166-1 alpha-2 code the
- * YouTube Data API expects, paired with the name shown to the user. Only region
- * mode 1 uses it; the InnerTube source ignores it.
+ * YouTube Data API expects, paired with the name shown to the user. Both the
+ * YouTube Data API source and the YouTube Music InnerTube charts use it.
  */
 internal val YoutubeRegions: List<Pair<String, Int>> = listOf(
     "US" to R.string.region_us,

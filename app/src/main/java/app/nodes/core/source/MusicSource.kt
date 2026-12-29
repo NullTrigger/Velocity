@@ -47,8 +47,10 @@ interface MusicSource {
     suspend fun getArtistPage(artist: String): SourceResult<ArtistPage> =
         SourceResult.Success(ArtistPage())
 
-    /** Charts / most popular. */
-    suspend fun getTrending(limit: Int = 25): SourceResult<List<Track>>
+    /** Charts / most popular. [region] is the ISO 3166-1 alpha-2 code (e.g.
+     * "US", "IN") the chart should be served for; null means the source's
+     * configured or default region. */
+    suspend fun getTrending(limit: Int = 25, region: String? = null): SourceResult<List<Track>>
 
     /** Resolve a playlist (provider playlist id). */
     suspend fun getPlaylist(playlistId: String): SourceResult<PlaylistDetail>

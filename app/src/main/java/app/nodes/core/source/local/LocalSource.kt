@@ -106,7 +106,7 @@ class LocalSource @Inject constructor(
         )
     }
 
-    override suspend fun getTrending(limit: Int): SourceResult<List<Track>> =
+    override suspend fun getTrending(limit: Int, region: String?): SourceResult<List<Track>> =
         SourceResult.Success(queryTracks(null, null, limit))
 
     override suspend fun getPlaylist(playlistId: String): SourceResult<PlaylistDetail> {

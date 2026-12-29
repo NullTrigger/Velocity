@@ -33,6 +33,8 @@ data class TrendingUiState(
     val error: SourceErrorType? = null,
     val sourceName: String = "",
     val sourceId: SourceId = SourceId.LOCAL,
+    /** The country the current chart was fetched for ("US", "IN", …). */
+    val region: String = "US",
 )
 
 @HiltViewModel
@@ -51,23 +53,30 @@ class TrendingViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            settings.settings.map { it.primarySource }.distinctUntilChanged()
-                .collectLatest { load(it) }
+            settings.settings
+                .map { it.primarySource to it.youtubeRegion }
+                .distinctUntilChanged()
+                .collectLatest { (source, region) -> load(source, region) }
         }
     }
 
     fun refresh() {
-        viewModelScope.launch { load(_state.value.sourceId) }
+        viewModelScope.launch { load(_state.value.sourceId, _state.value.region) }
+    }
+
+    /** Switch the chart's country; the settings flow reloads from the store. */
+    fun setRegion(region: String) {
+        viewModelScope.launch { settings.setYoutubeRegion(region) }
     }
 
     fun toggleLike(track: Track) {
         viewModelScope.launch { library.toggleLike(track) }
     }
 
-    private suspend fun load(sourceId: SourceId) {
-        _state.update { it.copy(loading = true, error = null, sourceId = sourceId) }
+    private suspend fun load(sourceId: SourceId, region: String) {
+        _state.update { it.copy(loading = true, error = null, sourceId = sourceId, region = region) }
         val source = registry.byId(sourceId) ?: registry.primary()
-        when (val result = source.getTrending(30)) {
+        when (val result = source.getTrending(30, region)) {
             is SourceResult.Success -> {
                 // Record what was fetched: album and artist pages are a Room
                 // query over music the app has already seen.
@@ -78,12 +87,13 @@ class TrendingViewModel @Inject constructor(
                         tracks = result.data,
                         error = if (result.data.isEmpty()) SourceErrorType.NOT_FOUND else null,
                         sourceName = source.displayName,
+                        region = region,
                     )
                 }
             }
 
             is SourceResult.Failure -> _state.update {
-                it.copy(loading = false, error = result.type, sourceName = source.displayName)
+                it.copy(loading = false, error = result.type, sourceName = source.displayName, region = region)
             }
         }
     }

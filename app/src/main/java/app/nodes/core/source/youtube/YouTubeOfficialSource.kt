@@ -155,9 +155,11 @@ class YouTubeOfficialSource @Inject constructor(
         )
     }
 
-    override suspend fun getTrending(limit: Int): SourceResult<List<Track>> {
+    override suspend fun getTrending(limit: Int, region: String?): SourceResult<List<Track>> {
         if (apiKey.isBlank()) return SourceResult.Failure(SourceErrorType.NO_CONFIGURATION)
-        return trendingTracks(settings.current().youtubeRegion, limit)
+        val code = region?.trim()?.uppercase()?.takeIf { it.length == 2 }
+            ?: settings.current().youtubeRegion
+        return trendingTracks(code, limit)
     }
 
     override suspend fun getPlaylist(playlistId: String): SourceResult<PlaylistDetail> {

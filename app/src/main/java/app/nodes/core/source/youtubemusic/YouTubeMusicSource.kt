@@ -158,16 +158,33 @@ class YouTubeMusicSource @Inject constructor(
         )
     }
 
-    override suspend fun getTrending(limit: Int): SourceResult<List<Track>> {
+    override suspend fun getTrending(limit: Int, region: String?): SourceResult<List<Track>> {
+        val wantedRegion = region?.trim()?.uppercase()?.takeIf { it.length == 2 }
+            ?: settings.current().youtubeRegion
         return runCatching {
-            val songs = innerTube.explore().sections
-                .flatMap { it.tracks }
-                .filter { it.videoId != null }
-                .distinctBy { it.id }
-            if (songs.isNotEmpty()) {
-                songs.take(limit.coerceIn(1, 50))
+            val cap = limit.coerceIn(1, 50)
+            // The country's own chart first: browse(FEmusic_charts) with the
+            // country selected and gl set to it. Its top songs and top videos
+            // shelves arrive in the same carousel shape Home uses.
+            val chart = wantedRegion
+                ?.let { country -> runCatching { innerTube.charts(country) }.getOrNull() }
+                ?.sections
+                ?.flatMap { it.tracks }
+                ?.filter { it.videoId != null }
+                ?.distinctBy { it.id }
+                .orEmpty()
+            if (chart.isNotEmpty()) {
+                chart.take(cap)
             } else {
-                innerTube.search("trending music", limit)
+                val songs = innerTube.explore().sections
+                    .flatMap { it.tracks }
+                    .filter { it.videoId != null }
+                    .distinctBy { it.id }
+                if (songs.isNotEmpty()) {
+                    songs.take(cap)
+                } else {
+                    innerTube.search("trending music", limit)
+                }
             }
         }.fold(
             onSuccess = { SourceResult.Success(it) },

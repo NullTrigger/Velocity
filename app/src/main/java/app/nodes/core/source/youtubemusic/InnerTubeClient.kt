@@ -78,6 +78,7 @@ internal data class InnerTubeClientProfile(
     val includeUserAgentInContext: Boolean = false,
     val embedded: Boolean = false,
     val loginSupported: Boolean = false,
+    val region: String = "US",
 )
 
 /** Everything a home request produced, before the source shapes it into a feed. */
@@ -170,6 +171,26 @@ class InnerTubeClient @Inject constructor(
         val root = withRetry {
             post("browse", browseBody("FEmusic_explore"), WEB_REMIX, authenticated = true)
         }
+        InnerTubeHome(InnerTubeParser.homeSections(root))
+    }
+
+    /**
+     * YouTube Music's charts for one country: `browse(FEmusic_charts)` with the
+     * country in `formData.selectedValues` and the context's `gl` set to match,
+     * which is what makes the shelves the country's own. The response is the
+     * same carousel/shelf shape as Home, so the home parser reads it.
+     */
+    internal suspend fun charts(country: String): InnerTubeHome = withContext(Dispatchers.IO) {
+        val region = country.trim().uppercase().takeIf { it.length == 2 } ?: "US"
+        val profile = WEB_REMIX.copy(region = region)
+        val payload = buildJsonObject {
+            put("context", contextFor(profile))
+            put("browseId", "FEmusic_charts")
+            putJsonObject("formData") {
+                putJsonArray("selectedValues") { add(region) }
+            }
+        }
+        val root = withRetry { post("browse", payload, profile, authenticated = true) }
         InnerTubeHome(InnerTubeParser.homeSections(root))
     }
 
@@ -716,7 +737,7 @@ class InnerTubeClient @Inject constructor(
             profile.deviceModel?.let { put("deviceModel", it) }
             profile.androidSdkVersion?.let { put("androidSdkVersion", it) }
             put("hl", "en")
-            put("gl", "US")
+            put("gl", profile.region)
             auth.visitorData()?.let { put("visitorData", it) }
         }
         if (profile.embedded) {
