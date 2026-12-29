@@ -164,7 +164,6 @@ fun VelocityWordmark(
     modifier: Modifier = Modifier,
     size: TextUnit = 30.sp,
     color: Color = VelocityColors.Indigo,
-    brush: Boolean = false,
     text: String = "Velocity",
 ) {
     Text(
@@ -172,7 +171,7 @@ fun VelocityWordmark(
         modifier = modifier,
         color = color,
         style = TextStyle(
-            fontFamily = if (brush) VelocityBrushFamily else VelocityScriptFamily,
+            fontFamily = TheSignatureFamily,
             fontWeight = FontWeight.Normal,
             fontSize = size,
             lineHeight = (size.value * 1.35f).sp,
@@ -196,7 +195,6 @@ fun VelocitySplashWordmark(
     VelocityWordmark(
         modifier = modifier,
         size = (widthDp * 0.14f).sp,
-        brush = true,
         color = color,
         text = "Velocity.",
     )

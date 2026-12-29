@@ -79,11 +79,12 @@ import app.nodes.ui.screens.onboarding.OnboardingAvatar
 import app.nodes.ui.screens.onboarding.OnboardingRules
 import app.nodes.ui.screens.onboarding.rememberAnimatorDisabled
 import app.nodes.ui.theme.SpartialSans
+import app.nodes.ui.theme.SpartialSpacing
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.TheSignatureFamily
 import app.nodes.ui.theme.VelocityBrushFamily
 import app.nodes.ui.theme.VelocityColors
 import app.nodes.ui.theme.VelocityLightBars
-import app.nodes.ui.theme.VelocityScriptFamily
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.cos
@@ -176,7 +177,7 @@ fun SessionsScreen(
         ) {
             Text(
                 text = stringResource(R.string.sessions_playground_title),
-                fontFamily = VelocityScriptFamily,
+                fontFamily = TheSignatureFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 46.sp,
                 lineHeight = 58.sp,
@@ -186,12 +187,14 @@ fun SessionsScreen(
             )
 
             // The playground orbit takes the space between title and buttons.
-            // It needs a minimum height to avoid clipping avatars.
+            // It needs a minimum height to avoid clipping avatars. It sits a
+            // little high so the buttons clear the mini player below.
             Box(
                 modifier = Modifier
                     .weight(1f, fill = true)
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 AvatarOrbit(centerAvatarId = avatarId)
@@ -229,7 +232,7 @@ fun SessionsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 28.dp)
-                    .padding(bottom = 96.dp),
+                    .padding(bottom = SpartialSpacing.dockSpace),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -321,7 +324,7 @@ private fun RoomView(
     ) {
         Text(
             text = stringResource(R.string.sessions_title),
-            fontFamily = VelocityScriptFamily,
+            fontFamily = TheSignatureFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 42.sp,
             lineHeight = 52.sp,
@@ -613,7 +616,7 @@ private fun SessionTicket(
         Text(
             text = stringResource(R.string.sessions_ticket_title, hostName),
             style = TextStyle(
-                fontFamily = VelocityScriptFamily,
+                fontFamily = TheSignatureFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 28.sp,
                 lineHeight = 34.sp,

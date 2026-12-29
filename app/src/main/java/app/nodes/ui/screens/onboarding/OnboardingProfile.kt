@@ -188,7 +188,6 @@ private fun ProfileForm(
                 VelocityWordmark(
                     size = 26.sp,
                     color = OnboardingColors.Text,
-                    brush = true,
                     text = "Velocity.",
                 )
                 Spacer(Modifier.height(12.dp))

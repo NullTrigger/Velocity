@@ -116,7 +116,7 @@
 
     <!-- Sessions -->
     <string name="sessions_title">Sessions</string>
-    <string name="sessions_playground_title">Sessions</string>
+    <string name="sessions_playground_title">Playground</string>
     <string name="sessions_subtitle">Listen Together.</string>
     <string name="sessions_create">Create</string>
     <string name="sessions_join">Join</string>
