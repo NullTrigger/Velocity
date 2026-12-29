@@ -5,6 +5,14 @@
 
 package app.nodes.ui.screens.trending
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,7 +47,9 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -271,29 +282,23 @@ fun TrendingScreen(
                     }
                 }
 
-                val rows = tracks.chunked(3)
-                items(rows.size, key = { "row-$it" }) { rowIndex ->
-                    val row = rows[rowIndex]
-                    Row(
+                item(key = "trending-grid") {
+                    LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
-                            .padding(bottom = 12.dp),
+                            .padding(top = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        row.forEachIndexed { column, track ->
-                            val index = rowIndex * 3 + column
+                        itemsIndexed(tracks, key = { _, track -> "tile-${track.id}" }) { index, track ->
                             TrendingTrackTile(
                                 index = index,
                                 track = track,
                                 isCurrent = playerState.current?.id == track.id,
                                 onClick = { playerViewModel.play(track, tracks) },
                                 onLongClick = { AddToPlaylistBus.request(track) },
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.size(width = 122.dp, height = 156.dp),
                             )
-                        }
-                        repeat(3 - row.size) {
-                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -692,6 +697,16 @@ private fun TrendingArtistGraph(tracks: List<Track>) {
     val top = tracks.take(10)
     if (top.isEmpty()) return
     val maxScore = top.size.toFloat()
+    val transition = rememberInfiniteTransition(label = "trending-graph")
+    val pulse = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "trending-graph-grow",
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -701,6 +716,7 @@ private fun TrendingArtistGraph(tracks: List<Track>) {
     ) {
         top.forEachIndexed { index, track ->
             val fraction = (maxScore - index) / maxScore
+            val barLength = fraction * (0.35f + 0.65f * pulse.value)
             Column {
                 Text(
                     text = "${index + 1}. ${track.title}",
@@ -714,7 +730,7 @@ private fun TrendingArtistGraph(tracks: List<Track>) {
                 Spacer(Modifier.height(3.dp))
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(fraction)
+                        .fillMaxWidth(barLength.coerceIn(0f, 1f))
                         .height(10.dp)
                         .clip(RoundedCornerShape(percent = 50))
                         .background(VelocityColors.Indigo),
