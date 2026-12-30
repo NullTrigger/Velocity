@@ -176,7 +176,7 @@ class YouTubeMusicSource @Inject constructor(
             if (chart.isNotEmpty()) {
                 chart.take(cap)
             } else {
-                val songs = innerTube.explore().sections
+                val songs = innerTube.explore(wantedRegion).sections
                     .flatMap { it.tracks }
                     .filter { it.videoId != null }
                     .distinctBy { it.id }

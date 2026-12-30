@@ -166,10 +166,11 @@ class InnerTubeClient @Inject constructor(
         InnerTubeHome(InnerTubeParser.homeSections(root))
     }
 
-    /** Explore carries real song shelves ("Trending") even signed out. */
-    internal suspend fun explore(): InnerTubeHome = withContext(Dispatchers.IO) {
+    /** Explore carries real song shelves ("Trending") even signed out, for one country. */
+    internal suspend fun explore(region: String = "US"): InnerTubeHome = withContext(Dispatchers.IO) {
+        val profile = WEB_REMIX.copy(region = region.trim().uppercase().takeIf { it.length == 2 } ?: "US")
         val root = withRetry {
-            post("browse", browseBody("FEmusic_explore"), WEB_REMIX, authenticated = true)
+            post("browse", browseBody("FEmusic_explore"), profile, authenticated = true)
         }
         InnerTubeHome(InnerTubeParser.homeSections(root))
     }
