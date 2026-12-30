@@ -34,6 +34,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -50,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlin.math.abs
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nodes.R
@@ -85,13 +89,15 @@ import app.nodes.ui.theme.VelocityColors
 import app.nodes.ui.theme.VelocityLightBars
 import app.nodes.ui.theme.VelocityWordmark
 import app.nodes.ui.theme.velocityGlass
+import kotlinx.coroutines.launch
 
 /**
  * Trending, drawn to the same light reference sheet as the album page.
  *
  * Top to bottom: back circle, centered script wordmark and a sparkle circle
- * (shuffle); a frosted "Connect Spotify" pill; a fanned stack of five rounded
- * covers with the leading chart cover upright; source, title and track count;
+ * (shuffle); a frosted "Connect Spotify" pill; a swipeable cover flow of
+ * rounded covers where the leading chart cover sits upright and swiping
+ * snaps to the next or previous song; source, title and track count;
  * a glass transport pill (previous, indigo-ringed play/pause, next); and a
  * three-column grid of numbered artwork tiles that start playback at that
  * row. The floating dock and mini player belong to the app shell and sit
@@ -203,7 +209,7 @@ fun TrendingScreen(
                 item(key = "fan") {
                     TrendingCoverFan(
                         tracks = tracks,
-                        title = stringResource(R.string.trending_title),
+                        onPlay = { playerViewModel.play(it, tracks) },
                     )
                 }
 
@@ -376,31 +382,23 @@ private fun TrendingGlassCircle(
     }
 }
 
-private data class FanSlot(
-    val angle: Float,
-    val offsetX: Float,
-    val offsetY: Float,
-    val scale: Float,
-    val layer: Float,
-)
-
-private val FanSlots = listOf(
-    FanSlot(angle = -24f, offsetX = -150f, offsetY = 26f, scale = 0.80f, layer = 1f),
-    FanSlot(angle = -12f, offsetX = -86f, offsetY = 8f, scale = 0.92f, layer = 2f),
-    FanSlot(angle = 0f, offsetX = 0f, offsetY = 0f, scale = 1f, layer = 5f),
-    FanSlot(angle = 10f, offsetX = 86f, offsetY = 10f, scale = 0.92f, layer = 2f),
-    FanSlot(angle = 22f, offsetX = 148f, offsetY = 28f, scale = 0.80f, layer = 1f),
-)
-
-/** Five rounded covers fanned around the upright leading chart cover. */
+/**
+ * Swipeable cover flow: the leading postcard sits upright in front, the next
+ * two tracks peek out behind it, and dragging pulls the stack with the finger
+ * before the nearest song snaps in. Tapping the front cover starts playback.
+ */
 @Composable
 private fun TrendingCoverFan(
     tracks: List<Track>,
-    title: String,
+    onPlay: (Track) -> Unit,
 ) {
-    val arts = tracks.map { it.artworkUri }.filter { !it.isNullOrBlank() }.distinct()
-    val titles = tracks.map { it.title }.distinct()
+    if (tracks.isEmpty()) return
+    val count = tracks.size
+    val pagerState = rememberPagerState(pageCount = { count })
+    val scope = rememberCoroutineScope()
     val shape = RoundedCornerShape(30.dp)
+    val cardWidth = 196.dp
+    val cardHeight = 222.dp
 
     Box(
         modifier = Modifier
@@ -409,56 +407,80 @@ private fun TrendingCoverFan(
             .padding(top = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        FanSlots.forEachIndexed { index, slot ->
-            val artworkUri = arts.getOrNull(index)
-            val cardTitle = titles.getOrElse(index) { title }
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            pageSpacing = 0.dp,
+            beyondViewportPageCount = 2,
+            verticalAlignment = Alignment.CenterVertically,
+        ) { page ->
+            val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                .coerceIn(-1f, 1f)
+            val distance = abs(pageOffset)
+            val dragScale = 1f - (distance * 0.22f).coerceAtMost(0.35f)
+            val dragRotation = pageOffset * 14f
+            val dragX = pageOffset * 240.dp.value
+
             Box(
                 modifier = Modifier
-                    .zIndex(slot.layer)
-                    .size(width = 196.dp, height = 222.dp)
-                    .graphicsTransform(slot)
-                    .shadow(
-                        elevation = 18.dp,
-                        shape = shape,
-                        clip = false,
-                        ambientColor = VelocityColors.Shadow,
-                        spotColor = VelocityColors.Shadow,
-                    )
-                    .clip(shape)
-                    .background(VelocityColors.PageSoft, shape),
+                    .fillMaxSize()
+                    .zIndex(1f - distance)
+                    .graphicsLayer {
+                        scaleX = dragScale
+                        scaleY = dragScale
+                        rotationZ = dragRotation
+                        translationX = dragX.dp.toPx()
+                        alpha = (1f - distance * 0.35f).coerceIn(0f, 1f)
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                Artwork(
-                    artworkUri = artworkUri,
-                    title = cardTitle,
-                    modifier = Modifier.fillMaxSize(),
-                    shape = shape,
-                    contentScale = ContentScale.Crop,
-                    targetPx = 700,
-                )
+                val track = tracks[page]
+                val isFront = page == pagerState.currentPage
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.18f),
-                            ),
+                        .size(width = cardWidth, height = cardHeight)
+                        .shadow(
+                            elevation = if (isFront) 18.dp else 10.dp,
+                            shape = shape,
+                            clip = false,
+                            ambientColor = VelocityColors.Shadow,
+                            spotColor = VelocityColors.Shadow,
+                        )
+                        .clip(shape)
+                        .background(VelocityColors.PageSoft, shape)
+                        .then(
+                            if (isFront) {
+                                Modifier.clickable(role = Role.Button) { onPlay(track) }
+                            } else {
+                                Modifier.clickable(role = Role.Button) {
+                                    scope.launch { pagerState.animateScrollToPage(page) }
+                                }
+                            },
                         ),
-                )
+                ) {
+                    Artwork(
+                        artworkUri = track.artworkUri,
+                        title = track.title,
+                        modifier = Modifier.fillMaxSize(),
+                        shape = shape,
+                        contentScale = ContentScale.Crop,
+                        targetPx = 700,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Transparent,
+                                    1f to Color.Black.copy(alpha = 0.18f),
+                                ),
+                            ),
+                    )
+                }
             }
         }
     }
 }
-
-/** Rotation, fan offsets and scale for one cover card. */
-private fun Modifier.graphicsTransform(slot: FanSlot): Modifier =
-    graphicsLayer {
-        rotationZ = slot.angle
-        translationX = slot.offsetX.dp.toPx()
-        translationY = slot.offsetY.dp.toPx()
-        scaleX = slot.scale
-        scaleY = slot.scale
-    }
 
 @Composable
 private fun TrendingTransportPill(
