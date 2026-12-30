@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,9 +29,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nodes.R
 import app.nodes.core.lyrics.LyricsProviders
+import app.nodes.core.lyrics.TranslationLanguages
 import app.nodes.ui.theme.SpartialGrey
 import app.nodes.ui.theme.SpartialGreyDim
 import app.nodes.ui.theme.SpartialWhite
+import java.util.Locale
 
 /**
  * Lyrics settings.
@@ -113,6 +116,33 @@ fun LyricsSettingsScreen(
                     checked = settings.lyricsPreferSynced,
                     onCheckedChange = viewModel::setLyricsPreferSynced,
                 )
+            }
+        }
+
+        item(key = "translation") {
+            SettingsGroup(stringResource(R.string.settings_lyrics_translation)) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_lyrics_translate),
+                    subtitle = stringResource(R.string.settings_lyrics_translate_hint),
+                    icon = Icons.Rounded.Lyrics,
+                    checked = settings.lyricsTranslate,
+                    onCheckedChange = viewModel::setLyricsTranslate,
+                )
+            }
+        }
+
+        item(key = "translation_language") {
+            SettingsGroup(stringResource(R.string.settings_lyrics_translation_language)) {
+                SettingsNote(stringResource(R.string.settings_lyrics_translation_language_hint))
+                TranslationLanguages.tags.forEachIndexed { index, code ->
+                    if (index > 0) SettingsDivider()
+                    SettingsCheckRow(
+                        label = Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
+                            .ifBlank { code },
+                        selected = settings.lyricsTargetLanguage.substringBefore('-') == code,
+                        onClick = { viewModel.setLyricsTargetLanguage(code) },
+                    )
+                }
             }
         }
 

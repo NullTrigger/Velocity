@@ -177,11 +177,6 @@ import java.util.Locale
 
 private enum class PlayerMode { CONTROLS, LYRICS, QUEUE }
 
-private val TranslationLanguageTags = listOf(
-    "en", "ml", "hi", "ta", "te", "kn", "bn", "es", "fr", "de",
-    "it", "pt", "ru", "ja", "ko", "zh", "ar", "id", "th", "tr",
-)
-
 /**
  * How long the close waits before deciding that the pop never happened. It is
  * longer than the navigation's exit transition, so a normal pop is never
@@ -244,18 +239,11 @@ fun NowPlayingScreen(
     val animatedCover by viewModel.animatedCover.collectAsStateWithLifecycle()
     val animatedCoversEnabled by viewModel.animatedCoversEnabled.collectAsStateWithLifecycle()
     val track = playerState.current
-    val deviceLanguage = LocalConfiguration.current.locales.get(0)?.language
-        ?.takeIf { it.isNotBlank() && it != "und" }
-        ?: Locale.getDefault().language.takeIf { it.isNotBlank() && it != "und" }
-        ?: "en"
-    var targetLanguage by rememberSaveable { mutableStateOf(deviceLanguage) }
+    // Translation target comes from Settings (and drives auto-translation in
+    // the ViewModel); the player no longer picks a language of its own.
+    val targetLanguage by viewModel.translationTargetLanguage.collectAsStateWithLifecycle()
     val targetLanguageName = remember(targetLanguage) {
         Locale.forLanguageTag(targetLanguage).getDisplayLanguage(Locale.getDefault())
-    }
-    val translationLanguageOptions = remember {
-        TranslationLanguageTags.map { language ->
-            language to Locale.forLanguageTag(language).getDisplayLanguage(Locale.getDefault())
-        }
     }
     val showTranslatedLyrics = showTranslatedLyricsState &&
         translatedLanguage?.substringBefore('-') == targetLanguage.substringBefore('-')
@@ -402,7 +390,11 @@ fun NowPlayingScreen(
             },
             orientation = Orientation.Vertical,
             enabled = mode == PlayerMode.CONTROLS && !dismissed,
-            startDragImmediately = dismissOffset > 0f,
+            // Constant on purpose: reading dismissOffset here made the whole
+            // screen (blur bed included) recompose on every drag frame, which
+            // is what made the pull-down stutter. Starting immediately also
+            // matches re-grabbing a sheet that is already displaced.
+            startDragImmediately = true,
             onDragStopped = { velocity ->
                 // A quarter of the screen or a firm flick closes it: the third
                 // of a screen the old threshold asked for made the sheet feel
@@ -455,177 +447,184 @@ fun NowPlayingScreen(
             }
         }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .then(if (mode == PlayerMode.CONTROLS) dismissDragModifier else Modifier),
-    ) {
-        PlayerEdgeBackdrop(
-            artworkUri = track.artworkUri,
-            title = track.title,
-            palette = palette,
-            showArtwork = mode == PlayerMode.CONTROLS && playerState.embeddedVideoId == null,
-            hazeState = hazeState,
-            animatedCover = animatedCover.takeIf { animatedCoversEnabled },
+    Box(Modifier.fillMaxSize()) {
+        // The sheet's own backdrop, drawn in the same deep colour the sheet
+        // wears: while the sheet slides down, the strip it uncovers shows this
+        // instead of the white page behind the nav host. Full-bleed and
+        // constant, not animated, so it costs nothing per frame and leaves no
+        // white slivers at the sheet's rounded corners.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(palette.deep),
+        )
+        // The moving sheet itself.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(if (mode == PlayerMode.CONTROLS) dismissDragModifier else Modifier),
         ) {
-            // Parallax: the chrome rides a little behind the artwork it sits
-            // on, so the two separate by a few per cent as the sheet falls and
-            // the close has depth instead of being one flat rectangle moving
-            // down. The offset is a layer transform, so nothing recomposes.
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .graphicsLayer {
-                        if (!reduceMotion) translationY = -dismissOffset * 0.10f
-                    },
+            PlayerEdgeBackdrop(
+                artworkUri = track.artworkUri,
+                title = track.title,
+                palette = palette,
+                showArtwork = mode == PlayerMode.CONTROLS && playerState.embeddedVideoId == null,
+                hazeState = hazeState,
+                animatedCover = animatedCover.takeIf { animatedCoversEnabled },
             ) {
-                PlayerTopBar(
-                    mode = mode,
-                    onExitMode = { mode = PlayerMode.CONTROLS },
-                    onReFetchLyrics = { viewModel.refreshLyrics() },
-                    onToggleTranslation = {
-                        when {
-                            showTranslatedLyrics -> viewModel.showOriginalLyrics()
-                            // Only a translation in the picked language counts as
-                            // cached; a stale one from another language would make
-                            // this branch swallow the request and do nothing.
-                            translationCached -> viewModel.showTranslatedLyrics()
-                            else -> viewModel.translateLyrics(targetLanguage)
-                        }
-                    },
-                    translated = showTranslatedLyrics,
-                    translationLoading = translationLoading,
-                    translationAvailable = lyrics.lines.isNotEmpty() && !lyricsLoading,
-                    translationCached = translationCached,
-                    translationTargetLanguage = targetLanguageName,
-                    translationLanguage = targetLanguage,
-                    translationLanguageOptions = translationLanguageOptions,
-                    onPickTranslationLanguage = { code ->
-                        targetLanguage = code
-                        viewModel.onTranslationLanguagePicked(code)
-                    },
-                    lyricProviders = lyricProviders,
-                    // The tick follows the source actually shown; a pick that
-                    // missed says so above the lines instead.
-                    activeProviderName = lyrics.provider,
-                    onPickProvider = { viewModel.refreshLyrics(preferProvider = it) },
-                )
+                // Parallax: the chrome rides a little behind the artwork it sits
+                // on, so the two separate by a few per cent as the sheet falls and
+                // the close has depth instead of being one flat rectangle moving
+                // down. The offset is a layer transform, so nothing recomposes.
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .graphicsLayer {
+                            if (!reduceMotion) translationY = -dismissOffset * 0.10f
+                        },
+                ) {
+                    PlayerTopBar(
+                        mode = mode,
+                        onExitMode = { mode = PlayerMode.CONTROLS },
+                        onReFetchLyrics = { viewModel.refreshLyrics() },
+                        onToggleTranslation = {
+                            when {
+                                showTranslatedLyrics -> viewModel.showOriginalLyrics()
+                                // Only a translation in the picked language counts as
+                                // cached; a stale one from another language would make
+                                // this branch swallow the request and do nothing.
+                                translationCached -> viewModel.showTranslatedLyrics()
+                                else -> viewModel.translateLyrics(targetLanguage)
+                            }
+                        },
+                        translated = showTranslatedLyrics,
+                        translationLoading = translationLoading,
+                        translationAvailable = lyrics.lines.isNotEmpty() && !lyricsLoading,
+                        translationCached = translationCached,
+                        translationTargetLanguage = targetLanguageName,
+                        lyricProviders = lyricProviders,
+                        // The tick follows the source actually shown; a pick that
+                        // missed says so above the lines instead.
+                        activeProviderName = lyrics.provider,
+                        onPickProvider = { viewModel.refreshLyrics(preferProvider = it) },
+                    )
 
-                playerState.embeddedVideoId?.let { videoId ->
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = SpartialSpacing.gutter, vertical = 6.dp),
-                    ) {
-                        YouTubeEmbeddedCard(
-                            videoId = videoId,
-                            onStop = playerViewModel::stopEmbedded,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(R.string.player_youtube_notice),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = SpartialGrey,
-                        )
-                    }
-                }
-
-                // One body at a time, and the change between them is a short
-                // fade with a few dp of lift, on the same spring language the
-                // sheet and the mini player use. The old `when` swapped the
-                // three bodies on a single frame, which read as a flash rather
-                // than a change of mode.
-                AnimatedContent(
-                    targetState = mode,
-                    modifier = Modifier.weight(1f),
-                    transitionSpec = {
-                        val spec = spring<androidx.compose.ui.unit.IntOffset>(
-                            dampingRatio = 0.9f,
-                            stiffness = 480f,
-                        )
-                        (fadeIn(tween(durationMillis = 190, delayMillis = 40)) +
-                            slideInVertically(spec) { height -> height / 14 })
-                            .togetherWith(
-                                fadeOut(tween(durationMillis = 130)) +
-                                    slideOutVertically(spec) { height -> -height / 24 },
+                    playerState.embeddedVideoId?.let { videoId ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = SpartialSpacing.gutter, vertical = 6.dp),
+                        ) {
+                            YouTubeEmbeddedCard(
+                                videoId = videoId,
+                                onStop = playerViewModel::stopEmbedded,
                             )
-                    },
-                    label = "playerMode",
-                ) { activeMode ->
-                    when (activeMode) {
-                        PlayerMode.CONTROLS -> ControlsMode(
-                            track = track,
-                            isResolvingAudioQuality = playerState.isResolvingAudioQuality,
-                            audioMimeType = playerState.audioMimeType,
-                            audioBitrate = playerState.audioBitrate,
-                            onOpenArtist = onOpenArtist,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-
-                        PlayerMode.LYRICS -> LyricsMode(
-                            result = lyrics.copy(
-                                lines = if (showTranslatedLyrics) translatedLyrics ?: lyrics.lines else lyrics.lines,
-                            ),
-                            translated = showTranslatedLyrics,
-                            translationError = translationError,
-                            translationLoading = translationLoading,
-                            loading = lyricsLoading,
-                            positionMs = playerState.positionMs,
-                            autoScroll = lyricsAutoScroll,
-                            follow = followLyrics,
-                            onFollowChanged = { followLyrics = it },
-                            onRetry = viewModel::refreshLyrics,
-                            onRetryTranslation = { viewModel.translateLyrics(targetLanguage) },
-                            onRetryProvider = { provider ->
-                                viewModel.refreshLyrics(preferProvider = provider)
-                            },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-
-                        PlayerMode.QUEUE -> QueueMode(
-                            state = playerState,
-                            queueTitle = queueTitle,
-                            suggestions = suggestions,
-                            onPlayIndex = playerViewModel::playQueueIndex,
-                            onMove = playerViewModel::moveInQueue,
-                            onRemove = playerViewModel::removeFromQueue,
-                            onPlayNext = playerViewModel::playNext,
-                            onAddToQueue = playerViewModel::addToQueue,
-                            onPlaySuggestion = playerViewModel::playNextSuggestion,
-                            onAddSuggestion = playerViewModel::addSuggestionToQueue,
-                            onAddAllSuggestions = playerViewModel::addAllSuggestions,
-                            onOpenArtist = onOpenArtist,
-                            onOpenAlbum = onOpenAlbum,
-                            onOpenControls = { mode = PlayerMode.CONTROLS },
-                            onInfinite = playerViewModel::toggleInfiniteQueue,
-                            onReshuffle = playerViewModel::reshuffle,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(R.string.player_youtube_notice),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SpartialGrey,
+                            )
+                        }
                     }
-                }
 
-                PlayerDock(
-                    mode = mode,
-                    state = playerState,
-                    track = track,
-                    sourceName = sourceName,
-                    palette = palette,
-                    liked = liked,
-                    hazeState = hazeState,
-                    onToggleLike = { viewModel.toggleLike(track) },
-                    onPlayPause = playerViewModel::togglePlayPause,
-                    onPrevious = playerViewModel::previous,
-                    onNext = playerViewModel::next,
-                    onSeek = playerViewModel::seekTo,
-                    onShuffle = playerViewModel::toggleShuffle,
-                    onRepeat = { playerViewModel.cycleRepeat() },
-                    onOpenLyrics = { mode = PlayerMode.LYRICS },
-                    onOpenQueue = { mode = PlayerMode.QUEUE },
-                    onOpenControls = { mode = PlayerMode.CONTROLS },
-                    onAddToPlaylist = { AddToPlaylistBus.request(track) },
-                    onMore = { showTrackOptions = true },
-                )
+                    // One body at a time, and the change between them is a short
+                    // fade with a few dp of lift, on the same spring language the
+                    // sheet and the mini player use. The old `when` swapped the
+                    // three bodies on a single frame, which read as a flash rather
+                    // than a change of mode.
+                    AnimatedContent(
+                        targetState = mode,
+                        modifier = Modifier.weight(1f),
+                        transitionSpec = {
+                            val spec = spring<androidx.compose.ui.unit.IntOffset>(
+                                dampingRatio = 0.9f,
+                                stiffness = 480f,
+                            )
+                            (fadeIn(tween(durationMillis = 190, delayMillis = 40)) +
+                                slideInVertically(spec) { height -> height / 14 })
+                                .togetherWith(
+                                    fadeOut(tween(durationMillis = 130)) +
+                                        slideOutVertically(spec) { height -> -height / 24 },
+                                )
+                        },
+                        label = "playerMode",
+                    ) { activeMode ->
+                        when (activeMode) {
+                            PlayerMode.CONTROLS -> ControlsMode(
+                                track = track,
+                                isResolvingAudioQuality = playerState.isResolvingAudioQuality,
+                                audioMimeType = playerState.audioMimeType,
+                                audioBitrate = playerState.audioBitrate,
+                                onOpenArtist = onOpenArtist,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+
+                            PlayerMode.LYRICS -> LyricsMode(
+                                result = lyrics.copy(
+                                    lines = if (showTranslatedLyrics) translatedLyrics ?: lyrics.lines else lyrics.lines,
+                                ),
+                                translated = showTranslatedLyrics,
+                                translationError = translationError,
+                                translationLoading = translationLoading,
+                                loading = lyricsLoading,
+                                positionMs = playerState.positionMs,
+                                autoScroll = lyricsAutoScroll,
+                                follow = followLyrics,
+                                onFollowChanged = { followLyrics = it },
+                                onRetry = viewModel::refreshLyrics,
+                                onRetryTranslation = { viewModel.translateLyrics(targetLanguage) },
+                                onRetryProvider = { provider ->
+                                    viewModel.refreshLyrics(preferProvider = provider)
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+
+                            PlayerMode.QUEUE -> QueueMode(
+                                state = playerState,
+                                queueTitle = queueTitle,
+                                suggestions = suggestions,
+                                onPlayIndex = playerViewModel::playQueueIndex,
+                                onMove = playerViewModel::moveInQueue,
+                                onRemove = playerViewModel::removeFromQueue,
+                                onPlayNext = playerViewModel::playNext,
+                                onAddToQueue = playerViewModel::addToQueue,
+                                onPlaySuggestion = playerViewModel::playNextSuggestion,
+                                onAddSuggestion = playerViewModel::addSuggestionToQueue,
+                                onAddAllSuggestions = playerViewModel::addAllSuggestions,
+                                onOpenArtist = onOpenArtist,
+                                onOpenAlbum = onOpenAlbum,
+                                onOpenControls = { mode = PlayerMode.CONTROLS },
+                                onInfinite = playerViewModel::toggleInfiniteQueue,
+                                onReshuffle = playerViewModel::reshuffle,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+
+                    PlayerDock(
+                        mode = mode,
+                        state = playerState,
+                        track = track,
+                        sourceName = sourceName,
+                        palette = palette,
+                        liked = liked,
+                        hazeState = hazeState,
+                        onToggleLike = { viewModel.toggleLike(track) },
+                        onPlayPause = playerViewModel::togglePlayPause,
+                        onPrevious = playerViewModel::previous,
+                        onNext = playerViewModel::next,
+                        onSeek = playerViewModel::seekTo,
+                        onShuffle = playerViewModel::toggleShuffle,
+                        onRepeat = { playerViewModel.cycleRepeat() },
+                        onOpenLyrics = { mode = PlayerMode.LYRICS },
+                        onOpenQueue = { mode = PlayerMode.QUEUE },
+                        onOpenControls = { mode = PlayerMode.CONTROLS },
+                        onAddToPlaylist = { AddToPlaylistBus.request(track) },
+                        onMore = { showTrackOptions = true },
+                    )
+                }
             }
         }
     }
@@ -685,9 +684,6 @@ private fun PlayerTopBar(
     translationAvailable: Boolean = false,
     translationCached: Boolean = false,
     translationTargetLanguage: String = "",
-    translationLanguage: String = "en",
-    translationLanguageOptions: List<Pair<String, String>> = emptyList(),
-    onPickTranslationLanguage: ((String) -> Unit)? = null,
     lyricProviders: List<Pair<String, String>> = emptyList(),
     activeProviderName: String? = null,
     onPickProvider: ((String) -> Unit)? = null,
@@ -714,7 +710,6 @@ private fun PlayerTopBar(
             // source only re-orders this song's lookup; Settings still owns
             // the permanent order.
             var expanded by remember { mutableStateOf(false) }
-            var languageMenuExpanded by remember { mutableStateOf(false) }
             Box {
                 CircleIconButton(
                     icon = Icons.Rounded.MoreVert,
@@ -772,37 +767,6 @@ private fun PlayerTopBar(
                             },
                         )
                         HorizontalDivider()
-                        if (onPickTranslationLanguage != null) {
-                            DropdownMenuItem(
-                                text = {
-                                    Column {
-                                        Text(
-                                            text = stringResource(R.string.player_lyrics_translation_language),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = SpartialWhite,
-                                        )
-                                        Text(
-                                            text = translationTargetLanguage,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = SpartialGrey,
-                                        )
-                                    }
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Lyrics,
-                                        contentDescription = null,
-                                        tint = SpartialGrey,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                },
-                                onClick = {
-                                    expanded = false
-                                    languageMenuExpanded = true
-                                },
-                            )
-                            HorizontalDivider()
-                        }
                     }
                     DropdownMenuItem(
                         text = {
@@ -852,42 +816,6 @@ private fun PlayerTopBar(
                             onClick = {
                                 expanded = false
                                 onPickProvider(id)
-                            },
-                        )
-                    }
-                }
-                DropdownMenu(
-                    expanded = languageMenuExpanded,
-                    onDismissRequest = { languageMenuExpanded = false },
-                ) {
-                    Text(
-                        text = stringResource(R.string.player_lyrics_translation_language),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SpartialGrey,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                    translationLanguageOptions.forEach { (code, name) ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = name,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = SpartialWhite,
-                                )
-                            },
-                            leadingIcon = {
-                                if (code == translationLanguage) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = null,
-                                        tint = SpartialGrey,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            },
-                            onClick = {
-                                onPickTranslationLanguage?.invoke(code)
-                                languageMenuExpanded = false
                             },
                         )
                     }

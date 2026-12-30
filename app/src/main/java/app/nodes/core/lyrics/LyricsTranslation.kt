@@ -27,6 +27,18 @@ import okhttp3.Request
 import okhttp3.Response
 
 /**
+ * Target languages offered for lyric translation, as language tags. The
+ * Settings screen lists them and the player resolves the same set, so a
+ * translated track always matches a language the user can pick again.
+ */
+object TranslationLanguages {
+    val tags: List<String> = listOf(
+        "en", "ml", "hi", "ta", "te", "kn", "bn", "es", "fr", "de",
+        "it", "pt", "ru", "ja", "ko", "zh", "ar", "id", "th", "tr",
+    )
+}
+
+/**
  * On-demand lyrics translation, isolated from lyrics lookup so its provider can
  * be replaced without changing playback or the lyrics sources. Google’s
  * lightweight web endpoint is unofficial, keyless and may change without
@@ -214,6 +226,9 @@ class LyricsTranslation @Inject constructor(
     private data class Batch(val indices: List<Int>, val text: String)
 
     companion object {
+        /** Target used until the listener picks another one in Settings. */
+        const val DEFAULT_LANGUAGE = "en"
+
         private const val TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
         private const val MAX_QUERY_CHARS = 1_800
         private const val REQUEST_TIMEOUT_SECONDS = 12L

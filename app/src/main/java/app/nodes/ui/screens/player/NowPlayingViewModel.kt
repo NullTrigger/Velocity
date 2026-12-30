@@ -91,6 +91,11 @@ class NowPlayingViewModel @Inject constructor(
     private val _translationError = MutableStateFlow(false)
     val translationError: StateFlow<Boolean> = _translationError.asStateFlow()
 
+    /** The Settings-configured translation target, shown in the lyrics menu. */
+    val translationTargetLanguage: StateFlow<String> = settings.settings
+        .map { it.lyricsTargetLanguage }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LyricsTranslation.DEFAULT_LANGUAGE)
+
     private val _liked = MutableStateFlow(false)
     val liked: StateFlow<Boolean> = _liked.asStateFlow()
 
@@ -109,6 +114,8 @@ class NowPlayingViewModel @Inject constructor(
     private var translationJob: Job? = null
     private var translationGeneration = 0
     private var current: Track? = null
+    private var autoTranslateEnabled = false
+    private var autoTranslateLanguage = LyricsTranslation.DEFAULT_LANGUAGE
 
     init {
         observeNetworkMetering()
@@ -128,6 +135,28 @@ class NowPlayingViewModel @Inject constructor(
                 .map { it.spotifyConnected to it.spotifyAccountName }
                 .distinctUntilChanged()
                 .collect { refreshAnimatedCover() }
+        }
+        // Auto-translate: the switch and target language live in Settings. A
+        // change re-targets the current song's view immediately; a new track
+        // picks it up as its lyrics resolve.
+        viewModelScope.launch {
+            settings.settings
+                .map { it.lyricsTranslate to it.lyricsTargetLanguage }
+                .distinctUntilChanged()
+                .collect { (enabled, language) ->
+                    val wasEnabled = autoTranslateEnabled
+                    autoTranslateEnabled = enabled
+                    autoTranslateLanguage = language
+                    if (enabled) {
+                        maybeAutoTranslate()
+                    } else if (wasEnabled) {
+                        // Switching the setting off returns the player to the
+                        // original lyrics and abandons any pending translation.
+                        translationJob?.cancel()
+                        translationGeneration++
+                        clearTranslationState()
+                    }
+                }
         }
     }
 
@@ -170,6 +199,7 @@ class NowPlayingViewModel @Inject constructor(
                 val cached = repository.cachedFor(track)
                 if (cached != null) {
                     _lyrics.value = cached
+                    maybeAutoTranslate()
                     return@launch
                 }
                 // Only a cold lookup waits its turn. It races the top of the
@@ -181,6 +211,7 @@ class NowPlayingViewModel @Inject constructor(
                 // network work waits, briefly.
                 delay(LYRICS_START_DELAY_MS)
                 _lyrics.value = resolveLyrics(track)
+                maybeAutoTranslate()
             } finally {
                 _lyricsLoading.value = false
             }
@@ -294,16 +325,34 @@ class NowPlayingViewModel @Inject constructor(
             _lyricsLoading.value = true
             try {
                 _lyrics.value = resolveLyrics(track, refresh = true, preferProvider = preferProvider)
+                maybeAutoTranslate()
             } finally {
                 _lyricsLoading.value = false
             }
         }
     }
 
+    /**
+     * Auto-translation is on: translate the current song the moment its lyrics
+     * are in hand. Called both when lyrics finish loading and when the setting
+     * or its language changes, so a toggle in Settings re-targets the view
+     * without waiting for the next track.
+     */
+    private fun maybeAutoTranslate() {
+        if (!autoTranslateEnabled || current == null) return
+        val sourceLines = _lyrics.value.lines
+        if (sourceLines.isEmpty()) return
+        startTranslation(sourceLines, autoTranslateLanguage)
+    }
+
     /** Starts an on-demand translation of the currently displayed lyric lines. */
     fun translateLyrics(targetLanguage: String) {
-        val trackId = current?.id ?: return
         val sourceLines = _lyrics.value.lines
+        startTranslation(sourceLines, targetLanguage)
+    }
+
+    private fun startTranslation(sourceLines: List<LyricLine>, targetLanguage: String) {
+        val trackId = current?.id ?: return
         if (sourceLines.isEmpty()) return
 
         // A failed attempt for another language must not block re-showing a
@@ -338,30 +387,20 @@ class NowPlayingViewModel @Inject constructor(
             } catch (_: TimeoutCancellationException) {
                 if (requestGeneration == translationGeneration && current?.id == trackId) {
                     _translationError.value = true
+                    _showTranslatedLyrics.value = false
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 if (requestGeneration == translationGeneration && current?.id == trackId) {
                     _translationError.value = true
+                    _showTranslatedLyrics.value = false
                 }
             } finally {
                 if (requestGeneration == translationGeneration) {
                     _translationLoading.value = false
                 }
             }
-        }
-    }
-
-    /**
-     * Language was re-picked: drop a stale error from the previous target and,
-     * when this language is already translated, show it immediately so a failed
-     * attempt for Malayalam does not leave English looking broken.
-     */
-    fun onTranslationLanguagePicked(language: String) {
-        _translationError.value = false
-        if (hasTranslationFor(language)) {
-            _showTranslatedLyrics.value = true
         }
     }
 

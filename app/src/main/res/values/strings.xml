@@ -424,6 +424,11 @@
     <string name="settings_lyrics_prefer_synced_hint">Plain text is used only when nothing is timed</string>
     <string name="settings_lyrics_auto_scroll">Auto-scroll lyrics</string>
     <string name="settings_lyrics_auto_scroll_hint">Follow the current line while a song plays. Scrolling by hand pauses it until you tap the chip in the player</string>
+    <string name="settings_lyrics_translation">Translation</string>
+    <string name="settings_lyrics_translate">Translate lyrics</string>
+    <string name="settings_lyrics_translate_hint">Every song\'s lyrics are translated to the language below as soon as they load. Lyrics are sent to Google for translation</string>
+    <string name="settings_lyrics_translation_language">Translate to</string>
+    <string name="settings_lyrics_translation_language_hint">The language used when translation is on</string>
     <string name="settings_lyrics_about">How this works</string>
     <string name="settings_lyrics_about_note">Sources are tried top to bottom. Lyrics are cached on this device and never uploaded. Local files always win because you put them there on purpose.</string>
     <string name="settings_lyrics_source_on">Used when the source above has nothing</string>

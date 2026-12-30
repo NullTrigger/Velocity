@@ -166,6 +166,14 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setLyricsAutoScroll(enabled) }
     }
 
+    fun setLyricsTranslate(enabled: Boolean) {
+        viewModelScope.launch { settings.setLyricsTranslate(enabled) }
+    }
+
+    fun setLyricsTargetLanguage(language: String) {
+        viewModelScope.launch { settings.setLyricsTargetLanguage(language) }
+    }
+
     fun setQueuePreventDuplicates(enabled: Boolean) {
         viewModelScope.launch { settings.setQueuePreventDuplicates(enabled) }
     }

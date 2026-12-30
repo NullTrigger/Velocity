@@ -15,6 +15,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.nodes.core.lyrics.LyricsProviders
+import app.nodes.core.lyrics.LyricsTranslation
 import app.nodes.core.model.EqualizerSettings
 import app.nodes.core.model.SourceId
 import app.nodes.core.model.decodeEqualizerSettings
@@ -51,6 +52,13 @@ data class AppSettings(
     val lyricsShowSource: Boolean = true,
     /** Follow the current line while a track plays. Glossy's default. */
     val lyricsAutoScroll: Boolean = true,
+    /**
+     * Translate every song's lyrics to [lyricsTargetLanguage] as soon as they
+     * load. Off by default; the player keeps its manual toggle either way.
+     */
+    val lyricsTranslate: Boolean = false,
+    /** The language the automatic translation targets, as a BCP-47 tag. */
+    val lyricsTargetLanguage: String = LyricsTranslation.DEFAULT_LANGUAGE,
     /**
      * Keep one copy of a track in the queue. Adding something already queued
      * moves it instead of listing it twice, which is what made the old queue
@@ -138,6 +146,8 @@ class SettingsRepository @Inject constructor(
             lyricsPreferSynced = prefs[KEY_LYRICS_PREFER_SYNCED] ?: true,
             lyricsShowSource = prefs[KEY_LYRICS_SHOW_SOURCE] ?: true,
             lyricsAutoScroll = prefs[KEY_LYRICS_AUTO_SCROLL] ?: true,
+            lyricsTranslate = prefs[KEY_LYRICS_TRANSLATE] ?: false,
+            lyricsTargetLanguage = prefs[KEY_LYRICS_TARGET_LANGUAGE] ?: LyricsTranslation.DEFAULT_LANGUAGE,
             queuePreventDuplicates = prefs[KEY_QUEUE_PREVENT_DUPLICATES] ?: true,
             youtubeRegion = prefs[KEY_YOUTUBE_REGION] ?: "US",
             onboardingCompleted = prefs[KEY_ONBOARDING] ?: false,
@@ -216,6 +226,12 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setLyricsAutoScroll(enabled: Boolean) =
         dataStore.edit { it[KEY_LYRICS_AUTO_SCROLL] = enabled }
+
+    suspend fun setLyricsTranslate(enabled: Boolean) =
+        dataStore.edit { it[KEY_LYRICS_TRANSLATE] = enabled }
+
+    suspend fun setLyricsTargetLanguage(language: String) =
+        dataStore.edit { it[KEY_LYRICS_TARGET_LANGUAGE] = language }
 
     suspend fun setQueuePreventDuplicates(enabled: Boolean) =
         dataStore.edit { it[KEY_QUEUE_PREVENT_DUPLICATES] = enabled }
@@ -384,6 +400,8 @@ class SettingsRepository @Inject constructor(
         val KEY_LYRICS_PREFER_SYNCED = booleanPreferencesKey("lyrics_prefer_synced")
         val KEY_LYRICS_SHOW_SOURCE = booleanPreferencesKey("lyrics_show_source")
         val KEY_LYRICS_AUTO_SCROLL = booleanPreferencesKey("lyrics_auto_scroll")
+        val KEY_LYRICS_TRANSLATE = booleanPreferencesKey("lyrics_translate")
+        val KEY_LYRICS_TARGET_LANGUAGE = stringPreferencesKey("lyrics_target_language")
         val KEY_QUEUE_PREVENT_DUPLICATES = booleanPreferencesKey("queue_prevent_duplicates")
         val KEY_CRASH_REPORTS = booleanPreferencesKey("crash_reports_enabled")
         val KEY_PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
