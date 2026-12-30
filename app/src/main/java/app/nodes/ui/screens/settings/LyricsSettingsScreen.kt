@@ -20,10 +20,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -134,11 +136,18 @@ fun LyricsSettingsScreen(
         item(key = "translation_language") {
             SettingsGroup(stringResource(R.string.settings_lyrics_translation_language)) {
                 SettingsNote(stringResource(R.string.settings_lyrics_translation_language_hint))
+                // The display locale is read from the configuration, not
+                // Locale.getDefault(), so the names follow a language change.
+                val displayLocale = LocalConfiguration.current.locales[0]
+                val languageNames = remember(displayLocale) {
+                    TranslationLanguages.tags.associateWith { code ->
+                        Locale.forLanguageTag(code).getDisplayLanguage(displayLocale).ifBlank { code }
+                    }
+                }
                 TranslationLanguages.tags.forEachIndexed { index, code ->
                     if (index > 0) SettingsDivider()
                     SettingsCheckRow(
-                        label = Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
-                            .ifBlank { code },
+                        label = languageNames.getValue(code),
                         selected = settings.lyricsTargetLanguage.substringBefore('-') == code,
                         onClick = { viewModel.setLyricsTargetLanguage(code) },
                     )
