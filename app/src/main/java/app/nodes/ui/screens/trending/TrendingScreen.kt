@@ -5,14 +5,6 @@
 
 package app.nodes.ui.screens.trending
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,9 +41,7 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -719,16 +709,6 @@ private fun TrendingArtistGraph(tracks: List<Track>) {
     val top = tracks.take(10)
     if (top.isEmpty()) return
     val maxScore = top.size.toFloat()
-    val transition = rememberInfiniteTransition(label = "trending-graph")
-    val pulse = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "trending-graph-grow",
-    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -738,7 +718,7 @@ private fun TrendingArtistGraph(tracks: List<Track>) {
     ) {
         top.forEachIndexed { index, track ->
             val fraction = (maxScore - index) / maxScore
-            val barLength = fraction * (0.35f + 0.65f * pulse.value)
+            val barLength = fraction.coerceIn(0f, 1f)
             Column {
                 Text(
                     text = "${index + 1}. ${track.title}",
@@ -752,7 +732,7 @@ private fun TrendingArtistGraph(tracks: List<Track>) {
                 Spacer(Modifier.height(3.dp))
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(barLength.coerceIn(0f, 1f))
+                        .fillMaxWidth(barLength)
                         .height(10.dp)
                         .clip(RoundedCornerShape(percent = 50))
                         .background(VelocityColors.Indigo),
