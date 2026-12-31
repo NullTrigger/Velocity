@@ -90,6 +90,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -380,6 +381,8 @@ fun NowPlayingScreen(
             }
         }
     }
+    // True while the sheet is displaced, so a re-grab starts the drag at once.
+    val startDragImmediately by remember { derivedStateOf { dismissOffset > 0f } }
     val dismissDragModifier = Modifier
         .draggable(
             state = rememberDraggableState { delta ->
@@ -390,11 +393,12 @@ fun NowPlayingScreen(
             },
             orientation = Orientation.Vertical,
             enabled = mode == PlayerMode.CONTROLS && !dismissed,
-            // Constant on purpose: reading dismissOffset here made the whole
-            // screen (blur bed included) recompose on every drag frame, which
-            // is what made the pull-down stutter. Starting immediately also
-            // matches re-grabbing a sheet that is already displaced.
-            startDragImmediately = true,
+            // Only re-grab immediately once the sheet is already displaced;
+            // at rest the drag must wait for touch slop, otherwise it consumes
+            // every tap on the controls page (including play/pause). The
+            // derived state notifies only when the boolean flips, so this does
+            // not recompose the screen on every drag frame.
+            startDragImmediately = startDragImmediately,
             onDragStopped = { velocity ->
                 // A quarter of the screen or a firm flick closes it: the third
                 // of a screen the old threshold asked for made the sheet feel

@@ -33,9 +33,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,8 +81,7 @@ import kotlinx.coroutines.launch
  * (shuffle); a frosted "Connect Spotify" pill; a swipeable cover flow of
  * rounded covers where the leading chart cover sits upright and swiping
  * snaps to the next or previous song; source, title and track count;
- * a glass transport pill (previous, indigo-ringed play/pause, next); and a
- * three-column grid of numbered artwork tiles that start playback at that
+ * and a horizontal row of numbered artwork tiles that start playback at that
  * row. The floating dock and mini player belong to the app shell and sit
  * over the bottom padding.
  *
@@ -239,31 +235,6 @@ fun TrendingScreen(
                             fontSize = 14.sp,
                             color = VelocityColors.InkSoft,
                             textAlign = TextAlign.Center,
-                        )
-                    }
-                }
-
-                item(key = "graph") {
-                    TrendingArtistGraph(tracks = tracks)
-                }
-
-                item(key = "transport") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 16.dp, bottom = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        TrendingTransportPill(
-                            isPlaying = playerState.isPlaying,
-                            onPrevious = playerViewModel::previous,
-                            onTogglePlay = {
-                                if (playerState.current == null) {
-                                    playerViewModel.play(tracks.first(), tracks)
-                                } else {
-                                    playerViewModel.togglePlayPause()
-                                }
-                            },
                         )
                     }
                 }
@@ -462,50 +433,6 @@ private fun TrendingCoverFan(
     }
 }
 
-@Composable
-private fun TrendingTransportPill(
-    isPlaying: Boolean,
-    onPrevious: () -> Unit,
-    onTogglePlay: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .width(210.dp)
-            .height(58.dp)
-            .velocityGlass(shape = RoundedCornerShape(percent = 50)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.SkipPrevious,
-            contentDescription = stringResource(R.string.velocity_previous),
-            tint = VelocityColors.InkSoft,
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onPrevious)
-                .padding(4.dp),
-        )
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .border(1.6.dp, VelocityColors.Indigo, CircleShape)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onTogglePlay),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                contentDescription = stringResource(
-                    if (isPlaying) R.string.velocity_pause else R.string.velocity_play,
-                ),
-                tint = VelocityColors.Indigo,
-                modifier = Modifier.size(26.dp),
-            )
-        }
-    }
-}
-
 /** Numbered artwork tile; tapping starts the chart at this row. */
 @Composable
 private fun TrendingTrackTile(
@@ -645,43 +572,4 @@ private fun TrendingNote(text: String) {
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 28.dp),
     )
-}
-
-/** Horizontal rank bars for the chart's leading tracks. */
-@Composable
-private fun TrendingArtistGraph(tracks: List<Track>) {
-    val top = tracks.take(10)
-    if (top.isEmpty()) return
-    val maxScore = top.size.toFloat()
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 26.dp)
-            .padding(top = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        top.forEachIndexed { index, track ->
-            val fraction = (maxScore - index) / maxScore
-            val barLength = fraction.coerceIn(0f, 1f)
-            Column {
-                Text(
-                    text = "${index + 1}. ${track.title}",
-                    fontFamily = SpartialSans,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    color = VelocityColors.Ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(3.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(barLength)
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(VelocityColors.Indigo),
-                )
-            }
-        }
-    }
 }

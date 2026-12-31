@@ -420,7 +420,7 @@ fun SettingsCheckRow(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = SpartialWhite,
+            color = VelocityColors.Ink,
             modifier = Modifier.weight(1f),
         )
         if (selected) {
