@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -239,6 +239,47 @@ fun TrendingScreen(
                     }
                 }
 
+                item(key = "artists") {
+                    val artists = remember(tracks) {
+                        tracks.map { it.artist to it.artworkUri }
+                            .filter { (name, _) -> name.isNotBlank() }
+                            .distinctBy { it.first }
+                            .take(12)
+                    }
+                    if (artists.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 20.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.trending_artists),
+                                fontFamily = SpartialSans,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp,
+                                color = VelocityColors.Ink,
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                items(artists, key = { it.first }) { (name, artworkUri) ->
+                                    TrendingArtistTile(
+                                        name = name,
+                                        artworkUri = artworkUri,
+                                        onClick = {
+                                            tracks.firstOrNull { it.artist == name }
+                                                ?.let { playerViewModel.play(it, tracks) }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item(key = "trending-grid") {
                     LazyRow(
                         modifier = Modifier
@@ -247,9 +288,8 @@ fun TrendingScreen(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        itemsIndexed(tracks, key = { _, track -> "tile-${track.id}" }) { index, track ->
+                        items(tracks, key = { track -> "tile-${track.id}" }) { track ->
                             TrendingTrackTile(
-                                index = index,
                                 track = track,
                                 isCurrent = playerState.current?.id == track.id,
                                 onClick = { playerViewModel.play(track, tracks) },
@@ -433,10 +473,46 @@ private fun TrendingCoverFan(
     }
 }
 
-/** Numbered artwork tile; tapping starts the chart at this row. */
+/** Circular artist portrait; tapping plays that artist's top chart track. */
+@Composable
+private fun TrendingArtistTile(
+    name: String,
+    artworkUri: String?,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .width(84.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Artwork(
+            artworkUri = artworkUri,
+            title = name,
+            modifier = Modifier.size(76.dp),
+            shape = CircleShape,
+            contentScale = ContentScale.Crop,
+            targetPx = 300,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = name,
+            fontFamily = SpartialSans,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp,
+            color = VelocityColors.Ink,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Artwork tile; tapping starts the chart at this row. */
 @Composable
 private fun TrendingTrackTile(
-    index: Int,
     track: Track,
     isCurrent: Boolean,
     onClick: () -> Unit,
@@ -480,17 +556,6 @@ private fun TrendingTrackTile(
                         1f to Color.Black.copy(alpha = 0.55f),
                     ),
                 ),
-        )
-        Text(
-            text = (index + 1).toString(),
-            fontFamily = SpartialSans,
-            fontWeight = FontWeight.Bold,
-            fontSize = 34.sp,
-            lineHeight = 36.sp,
-            color = Color.White,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 12.dp, top = 8.dp),
         )
         if (isCurrent) {
             Box(
