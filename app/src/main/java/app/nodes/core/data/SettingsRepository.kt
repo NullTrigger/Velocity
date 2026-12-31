@@ -16,6 +16,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import app.nodes.core.lyrics.LyricsProviders
 import app.nodes.core.lyrics.LyricsTranslation
+import app.nodes.core.sponsorblock.SponsorBlockCategories
 import app.nodes.core.model.EqualizerSettings
 import app.nodes.core.model.SourceId
 import app.nodes.core.model.decodeEqualizerSettings
@@ -122,6 +123,17 @@ data class AppSettings(
     val syncYouTube: Boolean = false,
     /** Epoch millis of the last completed automatic sync; 0 means never. */
     val lastYouTubeSyncAt: Long = 0L,
+    /**
+     * Whether SponsorBlock may skip community-marked sections of a video.
+     * Off on first run: it changes what is heard, so it is an opt-in.
+     */
+    val sponsorBlockEnabled: Boolean = false,
+    /**
+     * The SponsorBlock categories the listener wants skipped, stored by the
+     * API's own names (`sponsor`, `music_offtopic`, ...). Empty in storage
+     * means "not chosen yet", which the reader resolves to every category.
+     */
+    val sponsorBlockCategories: Set<String> = SponsorBlockCategories.all(),
 )
 
 private const val DEFAULT_AVATAR_ID = 1
@@ -175,6 +187,8 @@ class SettingsRepository @Inject constructor(
             sleepTimerEndsAt = prefs[KEY_SLEEP_TIMER_ENDS_AT] ?: 0L,
             syncYouTube = prefs[KEY_SYNC_YOUTUBE] ?: false,
             lastYouTubeSyncAt = prefs[KEY_LAST_YOUTUBE_SYNC] ?: 0L,
+            sponsorBlockEnabled = prefs[KEY_SPONSOR_BLOCK_ENABLED] ?: false,
+            sponsorBlockCategories = effectiveSponsorBlockCategories(prefs),
         )
     }
 
@@ -340,6 +354,12 @@ class SettingsRepository @Inject constructor(
     suspend fun setSkipSilence(enabled: Boolean) =
         dataStore.edit { it[KEY_SKIP_SILENCE] = enabled }
 
+    suspend fun setSponsorBlockEnabled(enabled: Boolean) =
+        dataStore.edit { it[KEY_SPONSOR_BLOCK_ENABLED] = enabled }
+
+    suspend fun setSponsorBlockCategories(categories: Set<String>) =
+        dataStore.edit { it[KEY_SPONSOR_BLOCK_CATEGORIES] = categories }
+
     suspend fun setMonoAudio(enabled: Boolean) =
         dataStore.edit { it[KEY_MONO_AUDIO] = enabled }
 
@@ -422,11 +442,23 @@ class SettingsRepository @Inject constructor(
         val KEY_AUTOPLAY_SIMILAR = booleanPreferencesKey("autoplay_similar")
         val KEY_SYNC_YOUTUBE = booleanPreferencesKey("sync_youtube")
         val KEY_LAST_YOUTUBE_SYNC = longPreferencesKey("last_youtube_sync")
+        val KEY_SPONSOR_BLOCK_ENABLED = booleanPreferencesKey("sponsor_block_enabled")
+        val KEY_SPONSOR_BLOCK_CATEGORIES = stringSetPreferencesKey("sponsor_block_categories")
         val KEY_SESSIONS_CONSENT = booleanPreferencesKey("sessions_consent_shown")
         val KEY_FOLLOWS_IMPORT_PROMPT = booleanPreferencesKey("follows_import_prompt_shown")
 
         const val MIN_SPEED = 0.5f
         const val MAX_SPEED = 2.0f
+    }
+
+    /**
+     * The disabled set as the app applies it: the stored choices plus the
+     * third-party sources until the one-time migration (or the user's first
+     * toggle) has recorded that the default was applied.
+     */
+    private fun effectiveSponsorBlockCategories(prefs: Preferences): Set<String> {
+        val stored = prefs[KEY_SPONSOR_BLOCK_CATEGORIES] ?: return SponsorBlockCategories.all()
+        return stored.filterTo(linkedSetOf()) { it in SponsorBlockCategories.ALL }
     }
 
     /**

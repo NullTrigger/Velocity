@@ -31,6 +31,8 @@ import app.nodes.core.model.SourceResult
 import app.nodes.core.model.Track
 import app.nodes.core.source.MusicSource
 import app.nodes.core.source.SourceRegistry
+import app.nodes.core.sponsorblock.SponsorBlockRepository
+import app.nodes.core.sponsorblock.SponsorBlockSegment
 import app.nodes.core.util.upgradeThumbnail
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -79,6 +81,7 @@ class PlaybackController @Inject constructor(
     private val settings: SettingsRepository,
     private val offlineDownloads: OfflineDownloads,
     private val lyrics: LyricsRepository,
+    private val sponsorBlock: SponsorBlockRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(PlayerUiState())
@@ -176,6 +179,12 @@ class PlaybackController @Inject constructor(
 
     /** End of the A-B repeat region in milliseconds; null while the B point is unset. */
     private var abRepeatEndMs: Long? = null
+
+    /** Video id the cached SponsorBlock segments belong to. */
+    private var sponsorBlockVideoId: String? = null
+
+    /** Segments to skip for the playing video, already filtered to the listener's categories. */
+    private var sponsorBlockSegments: List<SponsorBlockSegment> = emptyList()
 
     /**
      * Tracks whose stream URL has already been re-minted once. A googlevideo URL
@@ -307,6 +316,30 @@ class PlaybackController @Inject constructor(
                     prefetchNextLyrics()
                 }
         }
+        // SponsorBlock: fetch the skip segments for the playing video, and
+        // prefetch the next couple of queue items so a sponsor read at 0:00 is
+        // already skippable when the track starts. Off unless the listener
+        // turned it on in Playback settings; the repository answers empty then.
+        scope.launch {
+            state.map { it.current?.videoId }
+                .distinctUntilChanged()
+                .collectLatest { videoId ->
+                    sponsorBlockSegments = emptyList()
+                    sponsorBlockVideoId = videoId
+                    if (videoId == null) return@collectLatest
+                    val segments = runCatching { sponsorBlock.getSegments(videoId) }.getOrNull()
+                    if (sponsorBlockVideoId == videoId) {
+                        sponsorBlockSegments = segments.orEmpty()
+                    }
+                    val current = _state.value
+                    val upcoming = current.queue.drop(current.queueIndex + 1)
+                        .take(SPONSOR_BLOCK_PREFETCH_AHEAD)
+                        .mapNotNull { it.videoId }
+                    if (upcoming.isNotEmpty()) {
+                        runCatching { sponsorBlock.prefetchSegments(upcoming) }
+                    }
+                }
+        }
         // Restore the queue from the last session, paused. Nothing plays and no
         // stream URL is fetched until the user presses play.
         restoreQueue()
@@ -343,6 +376,7 @@ class PlaybackController @Inject constructor(
                             )
                         }
                         enforceAbRepeat(player.currentPosition.coerceAtLeast(0L))
+                        enforceSponsorBlock(player, player.currentPosition.coerceAtLeast(0L))
                         prefetchUpcoming()
                         trimPlayedItems(player)
                         // The position is written about every 15 seconds while
@@ -1780,6 +1814,27 @@ class PlaybackController @Inject constructor(
         _state.update { it.copy(positionMs = start) }
     }
 
+    /**
+     * Jumps past a SponsorBlock segment the playhead is inside. Called from
+     * the position tick, the same place the A-B loop is enforced: it already
+     * runs while playing and already holds a fresh position, so a segment is
+     * skipped within one tick of the playhead entering it. A segment whose end
+     * lies past the known duration is clamped to it.
+     */
+    private fun enforceSponsorBlock(player: Player, positionMs: Long) {
+        if (_state.value.embeddedVideoId != null) return
+        val videoId = _state.value.current?.videoId ?: return
+        if (videoId != sponsorBlockVideoId || sponsorBlockSegments.isEmpty()) return
+        val segment = sponsorBlockSegments.firstOrNull { segment ->
+            positionMs >= segment.startMs && positionMs < segment.endMs - SPONSOR_BLOCK_END_TOLERANCE_MS
+        } ?: return
+        val knownDuration = player.duration.takeIf { it > 0L }
+        val target = knownDuration?.let { segment.endMs.coerceAtMost(it) } ?: segment.endMs
+        if (target - positionMs < SPONSOR_BLOCK_MIN_SEEK_DISTANCE_MS) return
+        runCatching { player.seekTo(target) }
+        _state.update { it.copy(positionMs = target) }
+    }
+
     private fun syncFromController() {
         val player = controller ?: return
         // The player's item list can be shorter than the queue, so the media id
@@ -1844,6 +1899,15 @@ class PlaybackController @Inject constructor(
 
     private companion object {
         const val TICK_MS = 500L
+
+        /** How many upcoming queue entries get their segments prefetched. */
+        private const val SPONSOR_BLOCK_PREFETCH_AHEAD = 2
+
+        /** A segment is over once the playhead reaches within this of its end. */
+        private const val SPONSOR_BLOCK_END_TOLERANCE_MS = 50L
+
+        /** A seek shorter than this is not worth issuing. */
+        private const val SPONSOR_BLOCK_MIN_SEEK_DISTANCE_MS = 100L
 
         /** Milliseconds between the A and B points for a usable loop. */
         const val MIN_AB_REPEAT_MS: Long = 5_000L

@@ -174,6 +174,14 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setLyricsTargetLanguage(language) }
     }
 
+    fun setSponsorBlockEnabled(enabled: Boolean) {
+        viewModelScope.launch { settings.setSponsorBlockEnabled(enabled) }
+    }
+
+    fun setSponsorBlockCategories(categories: Set<String>) {
+        viewModelScope.launch { settings.setSponsorBlockCategories(categories) }
+    }
+
     fun setQueuePreventDuplicates(enabled: Boolean) {
         viewModelScope.launch { settings.setQueuePreventDuplicates(enabled) }
     }

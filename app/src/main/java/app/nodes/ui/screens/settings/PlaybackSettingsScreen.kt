@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.ScreenLockPortrait
 import androidx.compose.material.icons.rounded.SpaceBar
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nodes.R
+import app.nodes.core.sponsorblock.SponsorBlockCategory
 import kotlinx.coroutines.delay
 
 /** Speed steps offered in the picker. */
@@ -63,6 +65,7 @@ fun PlaybackSettingsScreen(
     var showSpeedPicker by remember { mutableStateOf(false) }
     var showCrossfadePicker by remember { mutableStateOf(false) }
     var showSleepPicker by remember { mutableStateOf(false) }
+    var showSponsorBlockCategories by remember { mutableStateOf(false) }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(sleepEndsAt) {
@@ -79,6 +82,19 @@ fun PlaybackSettingsScreen(
     } else {
         val minutes = ((sleepEndsAt - now).coerceAtLeast(0L) / 60_000L).toInt() + 1
         stringResource(R.string.settings_sleep_timer_remaining, minutes)
+    }
+
+    val sponsorBlockSelected = settings.sponsorBlockCategories.count { value ->
+        SponsorBlockCategory.entries.any { it.apiValue == value }
+    }
+    val sponsorBlockCategoriesText = if (sponsorBlockSelected == 0) {
+        stringResource(R.string.settings_sponsor_block_categories_none)
+    } else {
+        stringResource(
+            R.string.settings_sponsor_block_categories_summary,
+            sponsorBlockSelected,
+            SponsorBlockCategory.entries.size,
+        )
     }
 
     SettingsScaffold(
@@ -207,6 +223,27 @@ fun PlaybackSettingsScreen(
                 )
             }
         }
+
+        item(key = "sponsor_block") {
+            SettingsGroup(stringResource(R.string.settings_sponsor_block)) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_sponsor_block),
+                    subtitle = stringResource(R.string.settings_sponsor_block_hint),
+                    icon = Icons.Rounded.SkipNext,
+                    checked = settings.sponsorBlockEnabled,
+                    onCheckedChange = viewModel::setSponsorBlockEnabled,
+                )
+                if (settings.sponsorBlockEnabled) {
+                    SettingsDivider()
+                    SettingsValueRow(
+                        title = stringResource(R.string.settings_sponsor_block_categories),
+                        value = sponsorBlockCategoriesText,
+                        icon = Icons.Rounded.SkipNext,
+                        onClick = { showSponsorBlockCategories = true },
+                    )
+                }
+            }
+        }
     }
 
     if (showCrossfadePicker) {
@@ -291,6 +328,60 @@ fun PlaybackSettingsScreen(
             },
         )
     }
+
+    if (showSponsorBlockCategories) {
+        // A Set<String> cannot be saved in a Bundle, and the dialog is
+        // transient: plain remember keeps the ticks while it is open.
+        var draft by remember(settings.sponsorBlockCategories) {
+            mutableStateOf(settings.sponsorBlockCategories)
+        }
+        AlertDialog(
+            onDismissRequest = { showSponsorBlockCategories = false },
+            title = { Text(stringResource(R.string.settings_sponsor_block_dialog_title)) },
+            text = {
+                Column(Modifier.padding(top = 4.dp)) {
+                    SponsorBlockCategory.entries.forEach { category ->
+                        SettingsCheckRow(
+                            label = stringResource(sponsorBlockCategoryLabel(category)),
+                            selected = category.apiValue in draft,
+                            onClick = {
+                                draft = if (category.apiValue in draft) {
+                                    draft - category.apiValue
+                                } else {
+                                    draft + category.apiValue
+                                }
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.setSponsorBlockCategories(draft)
+                    showSponsorBlockCategories = false
+                }) {
+                    Text(stringResource(R.string.settings_sponsor_block_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSponsorBlockCategories = false }) {
+                    Text(stringResource(R.string.settings_close))
+                }
+            },
+        )
+    }
+}
+
+private fun sponsorBlockCategoryLabel(category: SponsorBlockCategory): Int = when (category) {
+    SponsorBlockCategory.MUSIC_OFF_TOPIC -> R.string.settings_sponsor_block_category_music_off_topic
+    SponsorBlockCategory.SPONSOR -> R.string.settings_sponsor_block_category_sponsor
+    SponsorBlockCategory.INTRO -> R.string.settings_sponsor_block_category_intro
+    SponsorBlockCategory.OUTRO -> R.string.settings_sponsor_block_category_outro
+    SponsorBlockCategory.SELF_PROMOTION -> R.string.settings_sponsor_block_category_self_promotion
+    SponsorBlockCategory.PREVIEW -> R.string.settings_sponsor_block_category_preview
+    SponsorBlockCategory.FILLER -> R.string.settings_sponsor_block_category_filler
+    SponsorBlockCategory.INTERACTION -> R.string.settings_sponsor_block_category_interaction
+    SponsorBlockCategory.HOOK -> R.string.settings_sponsor_block_category_hook
 }
 
 /** Compact speed label: 1.0 rather than 1.0f, 0.75 stays 0.75. */

@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.nodes.ui.components.Artwork
 import app.nodes.ui.components.PageHeader
@@ -403,31 +404,44 @@ fun SettingsSwitch(
     )
 }
 
-/** A radio-style row: the selected region carries a check mark. */
+/** A radio-style row: the selected option carries a check mark and an outline. */
 @Composable
 fun SettingsCheckRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(12.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .then(
+                if (selected) {
+                    Modifier
+                        .clip(shape)
+                        .background(VelocityColors.IndigoSoft)
+                        .border(1.5.dp, VelocityColors.Indigo, shape)
+                } else {
+                    Modifier
+                },
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = VelocityColors.Ink,
+            color = VelocityColors.Indigo,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier.weight(1f),
         )
         if (selected) {
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = SpartialAccent,
+                tint = VelocityColors.Indigo,
                 modifier = Modifier.size(18.dp),
             )
         }

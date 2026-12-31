@@ -104,6 +104,14 @@ is covered by its own
   and on-demand; Google
   processes the text under its own terms and privacy policy. Translated lines
   are cached in memory only. See [docs/LYRICS.md](docs/LYRICS.md) for details.
+- **SponsorBlock.** If you turn on SponsorBlock in Playback settings, the app
+  asks the public SponsorBlock database (`sponsor.ajay.app`) for the segments
+  listeners have marked in the video that is playing. The request carries the
+  first four hex characters of the video ID's SHA-256 hash, not the ID itself,
+  along with the selected category names; the answer is a list of all segments
+  matching that hash, and the app picks its own video out of it. It is off by
+  default and can be switched off at any time. Segment answers are cached in
+  memory only.
 - **Listen Together relay.** Shared listening is optional and does not connect
   until you accept its one-time notice. Every session uses the same third-party
   relay address built into the app, so both ends of a room meet on one server.
