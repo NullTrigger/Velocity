@@ -36,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -199,8 +200,8 @@ fun TrendingScreen(
                 item(key = "artists") {
                     val artists = remember(tracks) {
                         tracks.map { it.artist to it.artworkUri }
-                            .filter { (name, _) -> name.isNotBlank() }
-                            .distinctBy { it.first }
+                            .filter { pair -> pair.first.isNotBlank() }
+                            .distinctBy { pair -> pair.first }
                             .take(12)
                     }
                     if (artists.isNotEmpty()) {
@@ -222,12 +223,13 @@ fun TrendingScreen(
                                 contentPadding = PaddingValues(horizontal = 20.dp),
                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
-                                items(artists, key = { it.first }) { (name, artworkUri) ->
+                                items(artists, key = { artist -> artist.first }) { artist ->
+
                                     TrendingArtistTile(
-                                        name = name,
-                                        artworkUri = artworkUri,
+                                        name = artist.first,
+                                        artworkUri = artist.second,
                                         onClick = {
-                                            tracks.firstOrNull { it.artist == name }
+                                            tracks.firstOrNull { it.artist == artist.first }
                                                 ?.let { playerViewModel.play(it, tracks) }
                                         },
                                     )
