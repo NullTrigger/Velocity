@@ -115,11 +115,15 @@ class HomeViewModel @Inject constructor(
                 .collect { load(_state.value.sourceId) }
         }
         // "Recents" is the local listening history, independent of the active
-        // provider: it stays useful while a network source is offline.
+        // provider: it stays useful while a network source is offline. Also
+        // recomputes the home recommendation rails so "new songs" and the first
+        // slides follow what the listener actually plays, not a stale snapshot
+        // from the last time the app opened.
         viewModelScope.launch {
             library.recentlyPlayed.collect { recents ->
                 _state.update { it.copy(recents = recents) }
                 refreshSearchSuggestions()
+                refreshNewSongs()
             }
         }
         // The search history and locally cached search results are the only
@@ -379,6 +383,31 @@ class HomeViewModel @Inject constructor(
             .sortedByDescending { it.value }
             .take(TASTE_ARTIST_COUNT)
             .mapTo(HashSet()) { it.key }
+    }
+
+    /**
+     * Recomputes the home recommendation rails from the current feed and the
+     * latest listening history. Cheap and local: it re-runs the existing
+     * [banners] and [newSongs] derives over the feed already in state, so a
+     * new like or play shows up without refetching the provider.
+     */
+    private fun refreshNewSongs() {
+        val current = _state.value
+        val feed = current.feed
+        if (feed.hero.isEmpty() && feed.sections.isEmpty()) return
+        val recents = current.recents
+        if (recents.isEmpty()) return
+        viewModelScope.launch {
+            val refreshed = newSongs(feed, recents)
+            val rail = banners(feed, recents)
+            _state.update { state ->
+                if (state.feed == feed) {
+                    state.copy(newSongs = refreshed, banners = rail)
+                } else {
+                    state
+                }
+            }
+        }
     }
 
     /**

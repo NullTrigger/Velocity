@@ -90,6 +90,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun TrendingScreen(
     onBack: () -> Unit,
+    onOpenArtist: (String) -> Unit,
     viewModel: TrendingViewModel = hiltViewModel(),
     playerViewModel: PlayerViewModel = hiltViewModel(),
 ) {
@@ -228,10 +229,7 @@ fun TrendingScreen(
                                     TrendingArtistTile(
                                         name = artist.first,
                                         artworkUri = state.artistImages[artist.first] ?: artist.second,
-                                        onClick = {
-                                            tracks.firstOrNull { it.artist == artist.first }
-                                                ?.let { playerViewModel.play(it, tracks) }
-                                        },
+                                        onClick = { onOpenArtist(artist.first) },
                                     )
                                 }
                             }

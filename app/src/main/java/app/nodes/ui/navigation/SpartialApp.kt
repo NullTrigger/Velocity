@@ -282,6 +282,9 @@ fun SpartialApp(startOnboarding: Boolean = false) {
             composable(Routes.TRENDING) {
                 TrendingScreen(
                     onBack = { navController.popBackStack() },
+                    onOpenArtist = { artist ->
+                        navController.navigate(Routes.artistAlbums(artist))
+                    },
                 )
             }
 
