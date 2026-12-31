@@ -227,7 +227,7 @@ fun TrendingScreen(
 
                                     TrendingArtistTile(
                                         name = artist.first,
-                                        artworkUri = artist.second,
+                                        artworkUri = state.artistImages[artist.first] ?: artist.second,
                                         onClick = {
                                             tracks.firstOrNull { it.artist == artist.first }
                                                 ?.let { playerViewModel.play(it, tracks) }
@@ -344,7 +344,12 @@ private fun TrendingCoverFan(
 ) {
     if (tracks.isEmpty()) return
     val count = tracks.size
-    val pagerState = rememberPagerState(pageCount = { count })
+    // A looping pager: the page index runs to Int.MAX_VALUE and the track is
+    // chosen modulo the count, so swiping never stops at either end.
+    val pagerState = rememberPagerState(
+        initialPage = if (count > 1) LOOP_START(count) else 0,
+        pageCount = { if (count > 1) Int.MAX_VALUE else count },
+    )
     val scope = rememberCoroutineScope()
     val shape = RoundedCornerShape(30.dp)
     val cardWidth = 196.dp
@@ -384,7 +389,7 @@ private fun TrendingCoverFan(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                val track = tracks[page]
+                val track = tracks[page % count]
                 val isFront = page == pagerState.currentPage
                 Box(
                     modifier = Modifier
@@ -433,6 +438,8 @@ private fun TrendingCoverFan(
 }
 
 /** Circular artist portrait; tapping plays that artist's top chart track. */
+private fun LOOP_START(count: Int): Int = (Int.MAX_VALUE / 2) - (Int.MAX_VALUE / 2) % count
+
 @Composable
 private fun TrendingArtistTile(
     name: String,

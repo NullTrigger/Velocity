@@ -34,6 +34,8 @@ data class TrendingUiState(
     val error: SourceErrorType? = null,
     val sourceName: String = "",
     val sourceId: SourceId = SourceId.LOCAL,
+    /** Artist name -> portrait URL resolved from the artist's browse page. */
+    val artistImages: Map<String, String> = emptyMap(),
 )
 
 @HiltViewModel
@@ -68,7 +70,7 @@ class TrendingViewModel @Inject constructor(
     }
 
     private suspend fun load(sourceId: SourceId) {
-        _state.update { it.copy(loading = true, error = null) }
+        _state.update { it.copy(loading = true, error = null, artistImages = emptyMap()) }
         val source = registry.byId(sourceId) ?: registry.primary()
         loadCatalogTracks(source)
     }
@@ -84,8 +86,10 @@ class TrendingViewModel @Inject constructor(
                         error = if (result.data.isEmpty()) SourceErrorType.NOT_FOUND else null,
                         sourceName = source.displayName,
                         sourceId = source.id,
+                        artistImages = emptyMap(),
                     )
                 }
+                loadArtistImages(source, result.data)
             }
 
             is SourceResult.Failure -> _state.update {
@@ -95,6 +99,35 @@ class TrendingViewModel @Inject constructor(
                     sourceName = source.displayName,
                     sourceId = source.id,
                 )
+            }
+        }
+    }
+
+    /**
+     * Artist portraits are not carried on track rows, so each chart artist's
+     * browse page is asked for its header image. Runs after the chart is on
+     * screen; an artist whose page has no image simply keeps the track art.
+     */
+    private fun loadArtistImages(source: MusicSource, tracks: List<Track>) {
+        val names = tracks.map { it.artist }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(12)
+        if (names.isEmpty()) return
+        viewModelScope.launch {
+            val images = LinkedHashMap<String, String>()
+            names.forEach { name ->
+                val image = source.getArtistPage(name)
+                    .let { (it as? SourceResult.Success)?.data?.imageUrl }
+                    ?.takeIf { it.isNotBlank() }
+                if (image != null) images[name] = image
+            }
+            _state.update { current ->
+                if (current.tracks === tracks || current.tracks == tracks) {
+                    current.copy(artistImages = images)
+                } else {
+                    current
+                }
             }
         }
     }
