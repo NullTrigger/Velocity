@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -78,11 +77,10 @@ import kotlinx.coroutines.launch
  * Trending, drawn to the same light reference sheet as the album page.
  *
  * Top to bottom: back circle, centered script wordmark and a sparkle circle
- * (shuffle); a frosted "Connect Spotify" pill; a swipeable cover flow of
- * rounded covers where the leading chart cover sits upright and swiping
- * snaps to the next or previous song; source, title and track count;
- * and a horizontal row of numbered artwork tiles that start playback at that
- * row. The floating dock and mini player belong to the app shell and sit
+ * (shuffle); a swipeable cover flow of rounded covers where the leading
+ * chart cover sits upright and swiping snaps to the next or previous song;
+ * source, title and track count; a horizontal row of trending artists; and a
+ * horizontal row of artwork tiles that start playback at that row. The floating dock and mini player belong to the app shell and sit
  * over the bottom padding.
  *
  * Data is the provider's chart from [TrendingViewModel]; while it is empty
@@ -91,7 +89,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun TrendingScreen(
     onBack: () -> Unit,
-    onConnectSpotify: () -> Unit,
     viewModel: TrendingViewModel = hiltViewModel(),
     playerViewModel: PlayerViewModel = hiltViewModel(),
 ) {
@@ -118,46 +115,6 @@ fun TrendingScreen(
                         shuffled.firstOrNull()?.let { playerViewModel.play(it, shuffled) }
                     },
                 )
-            }
-
-            if (!state.spotifyActive) {
-                item(key = "spotify") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp, bottom = 6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val connect = stringResource(R.string.velocity_connect_spotify)
-                        Row(
-                            modifier = Modifier
-                                .height(42.dp)
-                                .velocityGlass(
-                                    shape = RoundedCornerShape(percent = 50),
-                                    shadow = 8.dp,
-                                )
-                                .clickable(role = Role.Button, onClick = onConnectSpotify)
-                                .semantics { contentDescription = connect }
-                                .padding(horizontal = 18.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.GraphicEq,
-                                contentDescription = null,
-                                tint = Color(0xFF1DB954),
-                                modifier = Modifier.size(17.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = connect,
-                                fontFamily = SpartialSans,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.sp,
-                                color = VelocityColors.Ink,
-                            )
-                        }
-                    }
-                }
             }
 
             state.error?.let { error ->

@@ -282,9 +282,6 @@ fun SpartialApp(startOnboarding: Boolean = false) {
             composable(Routes.TRENDING) {
                 TrendingScreen(
                     onBack = { navController.popBackStack() },
-                    onConnectSpotify = {
-                        navController.navigate(Routes.SETTINGS_INTEGRATIONS)
-                    },
                 )
             }
 
