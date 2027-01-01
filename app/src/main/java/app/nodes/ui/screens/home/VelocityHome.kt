@@ -62,6 +62,7 @@ import app.nodes.R
 import app.nodes.core.model.HomeSection
 import app.nodes.core.model.Track
 import app.nodes.ui.components.Artwork
+import app.nodes.ui.components.NewSongsPager
 import app.nodes.ui.components.ScrollTopBus
 import app.nodes.ui.components.sourceErrorMessage
 import app.nodes.ui.screens.onboarding.avatarDrawableFor
@@ -301,6 +302,17 @@ fun HomeScreen(
                     items(dayCards.size, key = { dayCards[it].key }) { index ->
                         VelocityDayCard(card = dayCards[index])
                     }
+                }
+            }
+
+            item(key = "for-you") {
+                if (state.newSongs.isNotEmpty()) {
+                    NewSongsPager(
+                        songs = state.newSongs,
+                        loading = state.loading,
+                        onPlay = { track, queue -> openTrack(track, pool) },
+                        onSeeAll = onOpenSuggestions,
+                    )
                 }
             }
         }

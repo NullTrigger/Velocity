@@ -31,6 +31,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -47,6 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -95,6 +99,8 @@ import app.nodes.ui.theme.SpartialBlack
 import app.nodes.ui.theme.SpartialSpacing
 import app.nodes.ui.theme.SpartialType
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
+import app.nodes.ui.theme.velocityGlass
 import app.nodes.ui.theme.rememberArtworkTint
 import app.nodes.ui.theme.toBackdrop
 import kotlin.math.roundToInt
@@ -236,6 +242,7 @@ internal fun LegacyHomeScreen(
                             avatarId = profileAvatarId,
                             onOpenSettings = onOpenSettings,
                             onOpenStats = onOpenStats,
+                            onOpenHistory = onOpenStats,
                         )
                     },
                 )
@@ -419,8 +426,8 @@ internal fun LegacyHomeScreen(
 
 /**
  * The home header, riding on the banner: the word "Home" on the left, the
- * settings shortcut and the profile avatar on the right - the same two
- * controls HomeTopBar used to carry, with the wordmark retired.
+ * settings shortcut, history button and the profile avatar on the right - the same
+ * two controls HomeTopBar used to carry, with the wordmark retired.
  */
 @Composable
 private fun HomeHeader(
@@ -428,6 +435,7 @@ private fun HomeHeader(
     avatarId: Int,
     onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -451,6 +459,27 @@ private fun HomeHeader(
                 .padding(6.dp)
                 .size(24.dp),
         )
+        Spacer(Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .velocityGlass(
+                    shape = CircleShape,
+                    borderColor = VelocityColors.GlassLine,
+                    shadow = 8.dp,
+                )
+                .clickable(role = Role.Button, onClick = onOpenHistory)
+                .semantics { contentDescription = "Open listening stats" }
+                .testTag("home-history"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.History,
+                contentDescription = null,
+                tint = VelocityColors.Ink,
+                modifier = Modifier.size(24.dp),
+            )
+        }
         Spacer(Modifier.width(6.dp))
         Box(
             modifier = Modifier

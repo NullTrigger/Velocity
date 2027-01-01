@@ -457,10 +457,18 @@ fun NowPlayingScreen(
         // instead of the white page behind the nav host. Full-bleed and
         // constant, not animated, so it costs nothing per frame and leaves no
         // white slivers at the sheet's rounded corners.
+        // Premium frosted glass gradient strip at the top for that elevated look.
         Box(
             Modifier
                 .fillMaxSize()
-                .background(palette.deep),
+                .background(
+                    Brush.verticalGradient(
+                        0f to palette.dominant.copy(alpha = 0.30f),
+                        0.08f to palette.dominant.copy(alpha = 0.18f),
+                        0.20f to palette.deep.copy(alpha = 0.60f),
+                        1f to palette.deep,
+                    ),
+                ),
         )
         // The moving sheet itself.
         Box(

@@ -60,11 +60,7 @@ import app.nodes.ui.screens.settings.SettingsGroup
 import app.nodes.ui.screens.settings.SettingsScaffold
 import app.nodes.ui.screens.settings.SettingsSwitchRow
 import app.nodes.ui.screens.settings.SettingsValueRow
-import app.nodes.ui.theme.GlassBorder
-import app.nodes.ui.theme.SpartialBlack
-import app.nodes.ui.theme.SpartialGrey
-import app.nodes.ui.theme.SpartialSurface
-import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 import kotlin.math.roundToInt
 
 /**
@@ -128,7 +124,7 @@ fun EqualizerScreen(
                     Text(
                         text = stringResource(R.string.eq_embedded_disabled),
                         style = MaterialTheme.typography.bodySmall,
-                        color = SpartialGrey,
+                        color = VelocityColors.InkSoft,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
                     )
                 }
@@ -256,7 +252,7 @@ private fun ExplainerText(labelRes: Int) {
     Text(
         text = stringResource(labelRes),
         style = MaterialTheme.typography.bodySmall,
-        color = SpartialGrey,
+        color = VelocityColors.InkSoft,
         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
     )
 }
@@ -272,8 +268,8 @@ private fun PresetChip(
     Box(
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) SpartialWhite else SpartialSurface)
-            .border(1.dp, if (selected) SpartialWhite else GlassBorder, shape)
+            .background(if (selected) VelocityColors.Indigo else VelocityColors.PageSoft)
+            .border(1.dp, if (selected) VelocityColors.Indigo else VelocityColors.CardLine, shape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
@@ -281,9 +277,9 @@ private fun PresetChip(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             color = when {
-                selected -> SpartialBlack
-                enabled -> SpartialWhite
-                else -> SpartialWhite.copy(alpha = 0.5f)
+                selected -> Color.White
+                enabled -> VelocityColors.Ink
+                else -> VelocityColors.InkSoft,
             },
         )
     }
@@ -355,7 +351,7 @@ private fun BandGraph(
         Text(
             text = readout,
             style = numberStyle,
-            color = if (held != null) SpartialWhite else SpartialGrey,
+            color = if (held != null) VelocityColors.Ink else VelocityColors.InkSoft,
             modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp),
         )
         Box(
@@ -406,21 +402,21 @@ private fun BandGraph(
 
                 listOf(yOf(ceiling), yOf(floor)).forEach { y ->
                     drawLine(
-                        color = Color.White.copy(alpha = 0.09f),
+                        color = VelocityColors.Ink.copy(alpha = 0.08f),
                         start = Offset(0f, y),
                         end = Offset(size.width, y),
                         strokeWidth = 1f,
                     )
                 }
                 drawLine(
-                    color = Color.White.copy(alpha = 0.22f),
+                    color = VelocityColors.Ink.copy(alpha = 0.24f),
                     start = Offset(0f, zeroY),
                     end = Offset(size.width, zeroY),
                     strokeWidth = 1.dp.toPx(),
                 )
                 points.forEach { point ->
                     drawLine(
-                        color = Color.White.copy(alpha = 0.05f),
+                        color = VelocityColors.Ink.copy(alpha = 0.05f),
                         start = Offset(point.x, thumbPx),
                         end = Offset(point.x, size.height - thumbPx),
                         strokeWidth = 1f,
@@ -444,7 +440,7 @@ private fun BandGraph(
                     },
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            SpartialWhite.copy(alpha = 0.18f),
+                            VelocityColors.Ink.copy(alpha = 0.20f),
                             Color.Transparent,
                         ),
                         startY = thumbPx,
@@ -453,7 +449,7 @@ private fun BandGraph(
                 )
                 drawPath(
                     path = curve,
-                    color = SpartialWhite,
+                    color = VelocityColors.Indigo,
                     style = Stroke(width = 2.dp.toPx()),
                 )
 
@@ -462,23 +458,23 @@ private fun BandGraph(
                     val radius = if (grabbed) thumbPx * 1.2f else thumbPx
                     if (grabbed) {
                         drawCircle(
-                            color = SpartialWhite.copy(alpha = 0.13f),
+                            color = VelocityColors.Indigo.copy(alpha = 0.15f),
                             radius = radius * 2.1f,
                             center = point,
                         )
                     }
                     // Hollow until held, so the curve stays the loudest thing
-                    // on the card. A dark core keeps a lifted handle readable
+                    // on the card. A white core keeps a lifted handle readable
                     // wherever the wash runs behind it.
-                    drawCircle(color = SpartialBlack, radius = radius, center = point)
+                    drawCircle(color = VelocityColors.Ink, radius = radius, center = point)
                     drawCircle(
-                        color = SpartialWhite,
+                        color = VelocityColors.Ink,
                         radius = radius,
                         center = point,
                         style = Stroke(width = 2.dp.toPx()),
                     )
                     if (grabbed) {
-                        drawCircle(color = SpartialWhite, radius = radius * 0.4f, center = point)
+                        drawCircle(color = Color.White, radius = radius * 0.4f, center = point)
                     }
                 }
             }
@@ -493,7 +489,7 @@ private fun BandGraph(
                     Text(
                         text = bandFrequencyLabel(band.centerFreqMilliHz),
                         style = numberStyle,
-                        color = if (active == band.index) SpartialWhite else SpartialGrey,
+                        color = if (active == band.index) VelocityColors.Ink else VelocityColors.InkSoft,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Clip,
@@ -554,7 +550,7 @@ private fun StrengthRow(
         Text(
             text = title,
             style = MaterialTheme.typography.bodyMedium,
-            color = SpartialWhite,
+            color = VelocityColors.Ink,
             modifier = Modifier.width(96.dp),
         )
         Slider(
@@ -566,7 +562,7 @@ private fun StrengthRow(
         Text(
             text = stringResource(R.string.eq_strength_value, strength / 10),
             style = MaterialTheme.typography.labelSmall,
-            color = SpartialGrey,
+            color = VelocityColors.InkSoft,
             modifier = Modifier.width(40.dp),
         )
     }
