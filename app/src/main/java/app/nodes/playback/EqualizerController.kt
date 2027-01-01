@@ -21,6 +21,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -94,6 +96,14 @@ class EqualizerController @Inject constructor(
     private var virtualizer: Virtualizer? = null
     private var attachedSessionId: Int? = null
 
+    // Conflated signals keep drag frames from piling up coroutines: the effect
+    // pass runs once per frame at most, and persistence waits until the finger
+    // has settled before writing the latest snapshot. This controller is the
+    // only writer of equalizer settings, so the initial load is also the only
+    // read of the stored blob.
+    private val effectSignals = Channel<Unit>(Channel.CONFLATED)
+    private val persistSignals = Channel<Unit>(Channel.CONFLATED)
+
     init {
         // Device bands are read once from the global mix - without enabling or
         // configuring anything - so the sliders exist before the first track
@@ -102,7 +112,16 @@ class EqualizerController @Inject constructor(
         scope.launch {
             val probed = probeBands()
             _state.updateIf { current ->
-                current.copy(bands = if (current.bands.isEmpty()) probed else current.bands)
+                if (current.bands.isNotEmpty()) {
+                    current
+                } else {
+                    current.copy(
+                        bands = probed,
+                        bandLevelsDb = current.bandLevelsDb.ifEmpty {
+                            levelsForBands(current.presetId, probed)
+                        },
+                    )
+                }
             }
         }
         // The same reasoning for the two strength effects. Without this the
@@ -121,9 +140,21 @@ class EqualizerController @Inject constructor(
             }
         }
         scope.launch {
-            settings.equalizerSettings.collect { stored ->
+            val stored = runCatching { settings.equalizerSettings.first() }.getOrNull()
+            if (stored != null) {
                 _state.updateIf { current -> merge(current, stored) }
+                effectSignals.trySend(Unit)
+            }
+        }
+        scope.launch {
+            for (signal in effectSignals) {
                 mutex.withLock { applyToEffects() }
+            }
+        }
+        scope.launch {
+            for (signal in persistSignals) {
+                delay(PERSIST_SETTLE_MS)
+                runCatching { settings.setEqualizerSettings(currentSettings()) }
             }
         }
     }
@@ -151,8 +182,12 @@ class EqualizerController @Inject constructor(
                 }
                 val sessionBands = runCatching { readBands(eq) }.getOrDefault(emptyList())
                 _state.updateIf {
+                    val bands = if (sessionBands.isNotEmpty()) sessionBands else it.bands
                     it.copy(
-                        bands = if (sessionBands.isNotEmpty()) sessionBands else it.bands,
+                        bands = bands,
+                        bandLevelsDb = it.bandLevelsDb.ifEmpty {
+                            levelsForBands(it.presetId, bands)
+                        },
                         bassBoostSupported = runCatching { bassBoost?.strengthSupported == true }
                             .getOrDefault(false),
                         virtualizerSupported = runCatching { virtualizer?.strengthSupported == true }
@@ -178,39 +213,48 @@ class EqualizerController @Inject constructor(
         }
     }
 
-    fun setEnabled(enabled: Boolean) = updateSettings { it.copy(enabled = enabled) }
+    fun setEnabled(enabled: Boolean) = mutate { it.copy(enabled = enabled) }
 
     /** Applies a preset curve to whatever bands the device has. */
-    fun setPreset(presetId: String) = updateSettings { stored ->
+    fun setPreset(presetId: String) = mutate { current ->
         val levels = if (presetId == EqualizerPresets.CUSTOM) {
-            stored.bandLevelsDb
+            current.bandLevelsDb.ifEmpty { levelsForBands(current.presetId, current.bands) }
         } else {
-            levelsForBands(presetId)
+            levelsForBands(presetId, current.bands)
         }
-        stored.copy(presetId = presetId, bandLevelsDb = levels)
+        current.copy(presetId = presetId, bandLevelsDb = levels)
     }
 
     /** One band moved by hand; the preset becomes Custom from here on. */
-    fun setBandLevel(index: Int, levelDb: Float) = updateSettings { stored ->
-        val bands = _state.value.bands
-        if (index !in bands.indices) return@updateSettings stored
-        val base = stored.bandLevelsDb.ifEmpty { levelsForBands(stored.presetId) }
-        val levels = buildList {
-            repeat(bands.size) { i -> add(base.getOrElse(i) { 0f }) }
-        }.toMutableList()
-        val band = bands[index]
-        levels[index] = levelDb.coerceIn(band.minLevelDb, band.maxLevelDb)
-        stored.copy(presetId = EqualizerPresets.CUSTOM, bandLevelsDb = levels)
+    fun setBandLevel(index: Int, levelDb: Float) {
+        mutate { current ->
+            if (index !in current.bands.indices) return@mutate current
+            val band = current.bands[index]
+            val base = current.bandLevelsDb.ifEmpty {
+                levelsForBands(current.presetId, current.bands)
+            }
+            val levels = List(current.bands.size) { i -> base.getOrElse(i) { 0f } }.toMutableList()
+            levels[index] = levelDb.coerceIn(band.minLevelDb, band.maxLevelDb)
+            current.copy(presetId = EqualizerPresets.CUSTOM, bandLevelsDb = levels)
+        }
     }
 
     fun setBassBoost(strength: Int) =
-        updateSettings { it.copy(bassBoostStrength = strength.coerceIn(0, MAX_STRENGTH)) }
+        mutate { it.copy(bassBoostStrength = strength.coerceIn(0, MAX_STRENGTH)) }
 
     fun setVirtualizer(strength: Int) =
-        updateSettings { it.copy(virtualizerStrength = strength.coerceIn(0, MAX_STRENGTH)) }
+        mutate { it.copy(virtualizerStrength = strength.coerceIn(0, MAX_STRENGTH)) }
 
     /** Flat preset, effects at zero. */
-    fun reset() = updateSettings { EqualizerSettings() }
+    fun reset() = mutate { current ->
+        current.copy(
+            enabled = true,
+            presetId = EqualizerPresets.FLAT,
+            bandLevelsDb = levelsForBands(EqualizerPresets.FLAT, current.bands),
+            bassBoostStrength = 0,
+            virtualizerStrength = 0,
+        )
+    }
 
     /**
      * The live settings as a file body. The state's levels are used rather
@@ -241,7 +285,20 @@ class EqualizerController @Inject constructor(
     fun importFile(raw: String): EqualizerExchangeResult {
         val result = decodeEqualizerExchange(raw, _state.value.bands.map { it.centerFreqMilliHz })
         if (result is EqualizerExchangeResult.Applied) {
-            updateSettings { result.settings }
+            val incoming = result.settings
+            mutate { current ->
+                current.copy(
+                    enabled = incoming.enabled,
+                    presetId = incoming.presetId,
+                    bandLevelsDb = when {
+                        incoming.bandLevelsDb.isNotEmpty() -> incoming.bandLevelsDb
+                        current.bands.isNotEmpty() -> levelsForBands(incoming.presetId, current.bands)
+                        else -> current.bandLevelsDb
+                    },
+                    bassBoostStrength = incoming.bassBoostStrength,
+                    virtualizerStrength = incoming.virtualizerStrength,
+                )
+            }
         }
         return result
     }
@@ -261,18 +318,39 @@ class EqualizerController @Inject constructor(
         return if (intent.resolveActivity(context.packageManager) != null) intent else null
     }
 
-    private fun updateSettings(transform: (EqualizerSettings) -> EqualizerSettings) {
-        scope.launch {
-            val stored = settings.equalizerSettings.first()
-            settings.setEqualizerSettings(transform(stored))
+    /**
+     * Mutates the live state in place so drag deltas never wait on a DataStore
+     * round trip, then signals the effect and persistence workers. Effects
+     * apply on the next worker pass; persistence coalesces a drag into one
+     * write once the value stops changing.
+     */
+    private fun mutate(transform: (EqualizerUiState) -> EqualizerUiState) {
+        while (true) {
+            val current = _state.value
+            val next = transform(current)
+            if (next == current) return
+            if (_state.compareAndSet(current, next)) break
         }
+        effectSignals.trySend(Unit)
+        persistSignals.trySend(Unit)
+    }
+
+    private fun currentSettings(): EqualizerSettings {
+        val state = _state.value
+        return EqualizerSettings(
+            enabled = state.enabled,
+            presetId = state.presetId,
+            bandLevelsDb = state.bandLevelsDb,
+            bassBoostStrength = state.bassBoostStrength,
+            virtualizerStrength = state.virtualizerStrength,
+        )
     }
 
     /** Stored settings folded onto the live state: bands decide level count. */
     private fun merge(current: EqualizerUiState, stored: EqualizerSettings): EqualizerUiState {
         val levels = when {
             stored.bandLevelsDb.isNotEmpty() -> stored.bandLevelsDb
-            current.bands.isNotEmpty() -> levelsForBands(stored.presetId)
+            current.bands.isNotEmpty() -> levelsForBands(stored.presetId, current.bands)
             else -> emptyList()
         }
         return current.copy(
@@ -284,8 +362,8 @@ class EqualizerController @Inject constructor(
         )
     }
 
-    private fun levelsForBands(presetId: String): List<Float> =
-        EqualizerPresets.levelsFor(presetId, _state.value.bands.map { it.centerFreqMilliHz })
+    private fun levelsForBands(presetId: String, bands: List<EqualizerBand>): List<Float> =
+        EqualizerPresets.levelsFor(presetId, bands.map { it.centerFreqMilliHz })
 
     private suspend fun probeBands(): List<EqualizerBand> = withContext(Dispatchers.Default) {
         runCatching {
@@ -418,5 +496,7 @@ class EqualizerController @Inject constructor(
         const val EFFECT_PRIORITY = 0
         /** The platform strength scale for BassBoost and Virtualizer. */
         const val MAX_STRENGTH = 1000
+        /** How long a band drag rests before the latest levels are persisted. */
+        const val PERSIST_SETTLE_MS = 140L
     }
 }
