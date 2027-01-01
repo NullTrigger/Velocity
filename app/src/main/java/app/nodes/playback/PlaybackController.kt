@@ -29,6 +29,7 @@ import app.nodes.core.model.SourceId
 import app.nodes.core.model.SourceErrorType
 import app.nodes.core.model.SourceResult
 import app.nodes.core.model.Track
+import app.nodes.core.suggestions.TasteProfile
 import app.nodes.core.source.MusicSource
 import app.nodes.core.source.SourceRegistry
 import app.nodes.core.sponsorblock.SponsorBlockRepository
@@ -1351,6 +1352,12 @@ class PlaybackController @Inject constructor(
         suggestionsSeedId = current.id
         suggestionsJob = scope.launch {
             val radio = radioSuggestions(current, SUGGESTION_COUNT * 2)
+            // What this listener likes, learned from their plays and likes.
+            // The radio is still the only source of rows - the home feed's
+            // trending rails are kept out of the queue on purpose, see
+            // [fetchMoreTracks] - but among the radio's rows the ones by the
+            // listener's own artists and categories lead.
+            val taste = tasteProfile()
             val queued = queue.mapTo(HashSet()) { it.id }
             val picked = QueueEdits.varyByName(
                 radio.filter {
@@ -1361,10 +1368,25 @@ class PlaybackController @Inject constructor(
                 takenNames = emptySet(),
                 limit = SUGGESTION_COUNT,
             )
+            // The radio's rows that fit this listener lead; the radio's own
+            // order only breaks ties. One song per artist keeps the list
+            // varied, so a favourite artist cannot take the whole list.
+            val ranked = QueueEdits.varyByArtist(taste.rank(picked), emptySet(), SUGGESTION_COUNT)
             // A newer track may have started while this call was in flight.
-            if (suggestionsSeedId == current.id) _suggestions.value = picked
+            if (suggestionsSeedId == current.id) _suggestions.value = ranked
         }
     }
+
+    /**
+     * This listener's taste, from the likes and plays kept on this device.
+     * Never fails the caller: a storage error is simply "no taste yet", and
+     * the suggestions keep the radio's own order.
+     */
+    private suspend fun tasteProfile(): TasteProfile = runCatching {
+        val liked = library.likedTracks.first()
+        val played = library.recentlyPlayed.first()
+        TasteProfile.of(liked, played)
+    }.getOrDefault(TasteProfile())
 
     /**
      * The provider's radio answer for [track]: its own "up next" list. Shared

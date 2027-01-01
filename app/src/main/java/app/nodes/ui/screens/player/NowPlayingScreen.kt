@@ -53,6 +53,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.Favorite
@@ -707,12 +708,32 @@ private fun PlayerTopBar(
             background = Color.Black.copy(alpha = 0.26f),
         )
         Spacer(Modifier.weight(1f))
+        if (mode == PlayerMode.LYRICS && onToggleTranslation != null) {
+            // Translation is a switch flipped while reading, so it sits in
+            // the open rather than behind the menu. Disabled while a
+            // translation is running, or when this song has no lyrics to
+            // translate.
+            val translateEnabled = !translationLoading &&
+                (translated || translationCached || translationAvailable)
+            CircleIconButton(
+                icon = Icons.Rounded.Translate,
+                contentDescription = stringResource(
+                    if (translated) R.string.player_lyrics_show_original else R.string.player_lyrics_translate_to,
+                    translationTargetLanguage,
+                ),
+                onClick = onToggleTranslation,
+                enabled = translateEnabled,
+                filled = true,
+                background = Color.Black.copy(alpha = 0.26f),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
         if (mode == PlayerMode.LYRICS && onReFetchLyrics != null && onPickProvider != null) {
-            // The lyrics' own three-dot menu: ask again - the caches are
-            // stepped over on purpose when a song's lyrics came back wrong or
-            // empty - or point the lookup at one source first. Picking a
-            // source only re-orders this song's lookup; Settings still owns
-            // the permanent order.
+            // The lyrics' own three-dot menu: ask again - the caching is
+            // stepped over on purpose when a song's lyrics has come back
+            // wrong or empty - or point the lookup at one source first.
+            // Picking a source only re-orders this song's lookup; Settings
+            // still owns the permanent order.
             var expanded by remember { mutableStateOf(false) }
             Box {
                 CircleIconButton(
@@ -726,52 +747,6 @@ private fun PlayerTopBar(
                     expanded = expanded,
                     onDismissRequest = { expanded = false },
                 ) {
-                    if (onToggleTranslation != null) {
-                        DropdownMenuItem(
-                            enabled = !translationLoading && (translated || translationCached || translationAvailable),
-                            text = {
-                                Column {
-                                    Text(
-                                        text = when {
-                                            translationLoading -> stringResource(R.string.player_lyrics_translating)
-                                            translated -> stringResource(R.string.player_lyrics_show_original)
-                                            translationCached -> stringResource(R.string.player_lyrics_show_translated)
-                                            else -> stringResource(
-                                                R.string.player_lyrics_translate_to,
-                                                translationTargetLanguage,
-                                            )
-                                        },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = SpartialWhite,
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            when {
-                                                translated -> R.string.player_lyrics_translation_original_detail
-                                                translationCached -> R.string.player_lyrics_translation_cached_detail
-                                                else -> R.string.player_lyrics_translation_detail
-                                            },
-                                        ),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = SpartialGrey,
-                                    )
-                                }
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = if (translated || translationCached) Icons.Rounded.Check else Icons.Rounded.Lyrics,
-                                    contentDescription = null,
-                                    tint = SpartialGrey,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                            onClick = {
-                                expanded = false
-                                onToggleTranslation()
-                            },
-                        )
-                        HorizontalDivider()
-                    }
                     DropdownMenuItem(
                         text = {
                             Text(

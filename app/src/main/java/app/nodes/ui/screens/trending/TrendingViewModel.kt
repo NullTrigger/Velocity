@@ -15,6 +15,7 @@ import app.nodes.core.model.SourceResult
 import app.nodes.core.model.Track
 import app.nodes.core.source.MusicSource
 import app.nodes.core.source.SourceRegistry
+import app.nodes.core.suggestions.TasteProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -36,6 +38,8 @@ data class TrendingUiState(
     val sourceId: SourceId = SourceId.LOCAL,
     /** Artist name -> portrait URL resolved from the artist's browse page. */
     val artistImages: Map<String, String> = emptyMap(),
+    /** The categories this listener plays most, strongest first; empty until they have played something. */
+    val tasteClusters: List<String> = emptyList(),
 )
 
 @HiltViewModel
@@ -79,10 +83,19 @@ class TrendingViewModel @Inject constructor(
         when (val result = source.getTrending(30, null)) {
             is SourceResult.Success -> {
                 runCatching { library.cacheTracks(result.data) }
+                val taste = tasteProfile()
+                // The chart in popularity order, as the source ranks it.
+                val chart = result.data
+                // The same chart ranked around what this listener plays and
+                // likes: their artists and categories first, the rest of the
+                // chart behind them in popularity order. Nothing is added or
+                // removed, so it is still the real chart.
+                val tracks = taste.rank(chart)
                 _state.update {
                     it.copy(
                         loading = false,
-                        tracks = result.data,
+                        tracks = tracks,
+                        tasteClusters = taste.topClusters,
                         error = if (result.data.isEmpty()) SourceErrorType.NOT_FOUND else null,
                         sourceName = source.displayName,
                         sourceId = source.id,
@@ -102,6 +115,18 @@ class TrendingViewModel @Inject constructor(
             }
         }
     }
+
+    /**
+     * This listener's taste, from the likes and plays kept on this device.
+     * Never fails the caller: a storage error is "no taste yet", and the
+     * chart keeps the source's popularity order.
+     */
+    private suspend fun tasteProfile(): TasteProfile = runCatching {
+        TasteProfile.of(
+            liked = library.likedTracks.first(),
+            played = library.recentlyPlayed.first(),
+        )
+    }.getOrDefault(TasteProfile())
 
     /**
      * Artist portraits are not carried on track rows, so each chart artist's

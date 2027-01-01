@@ -5,6 +5,7 @@
 
 package app.nodes.ui.screens.player
 
+import android.app.Application
 import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
@@ -44,9 +45,18 @@ import kotlin.io.path.createTempDirectory
  * The lyrics translation switch on Now Playing, against the real repository,
  * settings store and library database. Only the translator is replaced: its
  * endpoint is hardcoded, so a unit test would otherwise reach Google.
+ *
+ * The plain [Application] is deliberate. The real one starts
+ * [app.nodes.core.integrations.NowPlayingBridge], which needs
+ * [app.nodes.playback.PlaybackController], whose constructor binds a Media3
+ * `MediaController` to the app's own session service. Robolectric answers that
+ * bind with a null component name, and Media3 dereferences it inside
+ * `MediaControllerImplBase$SessionServiceConnection.onServiceConnected` when
+ * the main looper next idles - an NPE that fails every test here. The view
+ * model under test builds no media session, so it is not given one.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = Application::class)
 class NowPlayingTranslationTest {
 
     private lateinit var db: SpartialDatabase
