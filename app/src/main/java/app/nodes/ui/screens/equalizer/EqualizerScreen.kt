@@ -279,7 +279,7 @@ private fun PresetChip(
             color = when {
                 selected -> Color.White
                 enabled -> VelocityColors.Ink
-                else -> VelocityColors.InkSoft,
+                else -> VelocityColors.InkSoft
             },
         )
     }
