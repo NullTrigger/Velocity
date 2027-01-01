@@ -107,6 +107,7 @@
     <string name="trending_title">Trending</string>
     <string name="trending_subtitle">Most popular music right now</string>
     <string name="trending_artists">Trending artists</string>
+    <string name="trending_music">Trending music</string>
     <string name="new_releases_title">New releases</string>
     <string name="new_releases_subtitle">Albums and EPs just added to YouTube Music</string>
     <string name="new_releases_album">Album</string>

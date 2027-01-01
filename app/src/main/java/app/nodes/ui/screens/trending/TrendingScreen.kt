@@ -231,21 +231,34 @@ fun TrendingScreen(
                 }
 
                 item(key = "trending-grid") {
-                    LazyRow(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            .padding(top = 22.dp),
                     ) {
-                        items(tracks, key = { track -> "tile-${track.id}" }) { track ->
-                            TrendingTrackTile(
-                                track = track,
-                                isCurrent = playerState.current?.id == track.id,
-                                onClick = { playerViewModel.play(track, tracks) },
-                                onLongClick = { AddToPlaylistBus.request(track) },
-                                modifier = Modifier.size(width = 122.dp, height = 156.dp),
-                            )
+                        Text(
+                            text = stringResource(R.string.trending_music),
+                            fontFamily = SpartialSans,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp,
+                            color = VelocityColors.Ink,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(tracks, key = { track -> "tile-${track.id}" }) { track ->
+                                TrendingTrackTile(
+                                    track = track,
+                                    isCurrent = playerState.current?.id == track.id,
+                                    onClick = { playerViewModel.play(track, tracks) },
+                                    onLongClick = { AddToPlaylistBus.request(track) },
+                                    modifier = Modifier.size(width = 122.dp, height = 156.dp),
+                                )
+                            }
                         }
                     }
                 }
