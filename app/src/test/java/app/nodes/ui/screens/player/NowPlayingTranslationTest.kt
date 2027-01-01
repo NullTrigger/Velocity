@@ -42,6 +42,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
+import java.time.Duration
 import kotlin.io.path.createTempDirectory
 
 /**
@@ -206,15 +207,20 @@ class NowPlayingTranslationTest {
                 // thread then sleeps lets DataStore edits and Room queries,
                 // which use their own dispatchers, finish.
                 shadowOf(getMainLooper()).idle()
-                shadowOf(ShadowSystemClock::class.java).advanceBy(
-                    NowPlayingViewModel.LYRICS_START_DELAY_MS,
-                )
+                ShadowSystemClock.advanceBy(Duration.ofMillis(LYRICS_START_DELAY_MS))
                 kotlinx.coroutines.delay(10L)
             }
         }
     }
 
     private companion object {
+        /**
+         * Mirrors NowPlayingViewModel's private cold-lookup delay. If the two
+         * drift apart the test still passes - the loop just advances past the
+         * delay in more, smaller steps - so this is not a coupling to avoid.
+         */
+        const val LYRICS_START_DELAY_MS = 250L
+
         val TRACK = Track(
             id = "track:1",
             title = "Test Song",
