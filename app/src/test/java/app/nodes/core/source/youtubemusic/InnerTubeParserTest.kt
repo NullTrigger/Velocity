@@ -180,6 +180,52 @@ class InnerTubeParserTest {
     }
 
     @Test
+    fun `a song row labelled with a result type takes its artist from the play label`() {
+        val row = """
+            {"musicResponsiveListItemRenderer":{
+              "overlay":{"musicItemThumbnailOverlayRenderer":{"content":{"musicPlayButtonRenderer":{
+                "accessibilityPlayData":{"accessibilityData":{"label":"Play Neon Skyline - Placeholder Trio"}}}}}},
+              "playlistItemData":{"videoId":"abc123"},
+              "flexColumns":[
+                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Neon Skyline"}]}}},
+                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[
+                  {"text":"Song"},{"text":" • "},{"text":"2:40"}]}}},
+                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"83M plays"}]}}}
+              ]
+            }}
+        """.trimIndent()
+        val track = InnerTubeParser.songRow(
+            json(row)["musicResponsiveListItemRenderer"]!!.jsonObject,
+        )!!
+
+        assertEquals("Placeholder Trio", track.artist)
+        assertEquals(160_000L, track.durationMs)
+    }
+
+    @Test
+    fun `a video row skips the type label and takes its channel as artist`() {
+        val row = """
+            {"musicResponsiveListItemRenderer":{
+              "playlistItemData":{"videoId":"vid123"},
+              "flexColumns":[
+                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Live Session"}]}}},
+                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[
+                  {"text":"Video"},{"text":" • "},
+                  {"text":"Placeholder Trio","navigationEndpoint":{"browseEndpoint":{
+                    "browseId":"UC1","browseEndpointContextSupportedConfigs":{
+                      "browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_USER_CHANNEL"}}}}},
+                  {"text":" • "},{"text":"12M views"}]}}}
+              ]
+            }}
+        """.trimIndent()
+        val track = InnerTubeParser.songRow(
+            json(row)["musicResponsiveListItemRenderer"]!!.jsonObject,
+        )!!
+
+        assertEquals("Placeholder Trio", track.artist)
+    }
+
+    @Test
     fun `album rows borrow the page cover when they have none`() {
         val root = buildJsonObject {
             put("header", json(albumHeader)["header"]!!)

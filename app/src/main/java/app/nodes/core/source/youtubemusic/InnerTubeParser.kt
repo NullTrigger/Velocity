@@ -416,8 +416,11 @@ internal object InnerTubeParser {
         // a performer and is never invented as one; a row that names nobody
         // simply has no artist.
         val artist = parts.filter { it.isArtist }.joinToString(", ") { it.text }.ifBlank {
-            parts.firstOrNull { !CLOCK.matches(it.text) }?.text
-                ?: playLabelArtist(row, title)
+            // Rows that show the result type ("Song • 4:30") carry the
+            // performer in the play label instead of an artist column, so the
+            // label is checked before any remaining subtitle section.
+            playLabelArtist(row, title)
+                ?: parts.firstOrNull { it.isPerformerText() }?.text
                 ?: ""
         }
         val clock = parts.lastOrNull { CLOCK.matches(it.text) }?.text
@@ -612,7 +615,7 @@ internal object InnerTubeParser {
         val videoId = row["videoId"]?.string() ?: return null
         val title = row["title"]?.text()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val runs = row["shortBylineText"]?.obj()?.get("runs") as? JsonArray
-        val artist = subtitleSections(runs).firstOrNull()?.text.orEmpty()
+        val artist = subtitleSections(runs).firstOrNull { it.isPerformerText() }?.text.orEmpty()
         return Track(
             id = "ytmusic-$videoId",
             title = title,
@@ -631,7 +634,7 @@ internal object InnerTubeParser {
         val title = row["title"]?.text()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val parts = subtitleSections(row["longBylineText"]?.obj()?.get("runs") as? JsonArray)
         val artist = parts.filter { it.isArtist }.joinToString(", ") { it.text }
-            .ifBlank { parts.firstOrNull { !CLOCK.matches(it.text) }?.text ?: "" }
+            .ifBlank { parts.firstOrNull { it.isPerformerText() }?.text ?: "" }
         val album = parts.firstOrNull { it.isAlbum }
         return Track(
             id = "ytmusic-$videoId",
@@ -1043,6 +1046,16 @@ internal object InnerTubeParser {
     }
 
     /**
+     * A subtitle section that can name a performer: not an album link, a
+     * clock, a result-type label ("Song", "Video") or a play count.
+     */
+    private fun Section.isPerformerText(): Boolean =
+        !isAlbum &&
+            !CLOCK.matches(text) &&
+            !RESULT_LABEL.matches(text) &&
+            !PLAY_COUNT.matches(text)
+
+    /**
      * Splits "Artist • Album • 3:42" into its parts and remembers which page
      * each part links to, so the artist is not guessed by position.
      */
@@ -1347,6 +1360,14 @@ internal object InnerTubeParser {
     )
 
     private val CLOCK = Regex("^\\d{1,2}(:\\d{2}){1,2}$")
+    private val RESULT_LABEL = Regex(
+        "^(?:song|video|episode|playlist|album|single|ep|podcast|mix|artist|music video|upload|show|live)$",
+        RegexOption.IGNORE_CASE,
+    )
+    private val PLAY_COUNT = Regex(
+        "^[\\d.,]+\\s*[KMB]?\\s*(?:views?|plays?|likes?|subscribers?)$",
+        RegexOption.IGNORE_CASE,
+    )
     private val COUNT_WORDS = Regex("([0-9][0-9,]*)\\s*(?:songs?|tracks?)", RegexOption.IGNORE_CASE)
     private val VISITOR_DATA_PREFIX = Regex("^Cg[t|s]")
 }
