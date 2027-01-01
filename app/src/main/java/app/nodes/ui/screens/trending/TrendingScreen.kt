@@ -441,7 +441,7 @@ private fun TrendingCoverFan(
     }
 }
 
-/** Circular artist portrait; tapping plays that artist's top chart track. */
+/** Circular artist portrait with a square initial placeholder; tapping plays that artist's top chart track. */
 private fun LOOP_START(count: Int): Int = (Int.MAX_VALUE / 2) - (Int.MAX_VALUE / 2) % count
 
 @Composable
@@ -462,7 +462,7 @@ private fun TrendingArtistTile(
             Box(
                 modifier = Modifier
                     .size(76.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(VelocityColors.Indigo.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
