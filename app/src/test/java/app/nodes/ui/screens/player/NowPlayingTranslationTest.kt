@@ -68,6 +68,7 @@ class NowPlayingTranslationTest {
     private lateinit var viewModel: NowPlayingViewModel
     private lateinit var tempDir: File
     private val translator = RecordingTranslator()
+    private val stub = StubLyricsProvider()
 
     @Before
     fun setUp() {
@@ -86,7 +87,7 @@ class NowPlayingTranslationTest {
             context,
             settings,
             Json { ignoreUnknownKeys = true },
-            setOf(StubLyricsProvider()),
+            setOf(stub),
         )
         viewModel = NowPlayingViewModel(
             appContext = context,
@@ -127,7 +128,7 @@ class NowPlayingTranslationTest {
         awaitTranslation()
         assertTrue(viewModel.showTranslatedLyrics.value)
         assertEquals("en", translator.requests.single().second)
-        assertEquals("Line one", translator.requests.single().first)
+        assertEquals("Test Song", translator.requests.single().first)
     }
 
     @Test
@@ -185,7 +186,29 @@ class NowPlayingTranslationTest {
 
         awaitCondition { viewModel.lyrics.value.lines.size == 2 }
         awaitTranslation(count = 2)
+        // The stub answers each song with its own title as the first line, so
+        // this tells the first song's lyrics apart from the second's.
         assertEquals("Other Song", translator.requests.last().first)
+        assertFalse("a new song must not keep the previous translation", viewModel.showTranslatedLyrics.value)
+    }
+
+    @Test
+    fun `a new song with no lyrics does not keep the previous translation`() = runBlocking {
+        settings.setLyricsTranslate(true)
+        viewModel.onTrackChanged(TRACK)
+        awaitLyrics()
+        awaitTranslation()
+        assertTrue(viewModel.showTranslatedLyrics.value)
+
+        val other = TRACK.copy(id = "other:1", videoId = "video-other", title = "Other Song")
+        viewModel.onTrackChanged(other)
+        // The second song resolves no lyrics, so nothing starts a new translation.
+        stub.missTitles = setOf("Other Song")
+
+        awaitCondition { !viewModel.lyricsLoading.value }
+        assertEquals(1, translator.requests.size)
+        assertNull(viewModel.translatedLyrics.value)
+        assertFalse(viewModel.showTranslatedLyrics.value)
     }
 
     private suspend fun awaitLyrics() {
@@ -232,19 +255,28 @@ class NowPlayingTranslationTest {
 
 /**
  * Answers every query with two synced lines that pass the repository's match
- * guard. The repository only reaches providers whose id is on its known list,
- * so the stub borrows one that is on by default.
+ * guard. The first line is the song's title, so each song gets its own lyrics
+ * and a test can tell which song the translator was handed.
+ *
+ * The repository only reaches providers whose id is on its known list, so the
+ * stub borrows one that is on by default.
  */
 private class StubLyricsProvider : LyricsProvider {
     override val id = LyricsProviders.LRCLIB
     override val displayName = "Stub"
 
-    override suspend fun fetch(query: LyricsQuery): LyricsPayload = LyricsPayload.Found(
-        raw = "[00:01.00] Line one\n[00:02.00] Line two\n",
-        title = query.title,
-        artist = query.artist,
-        videoId = query.videoId,
-    )
+    /** Titles that get no lyrics at all, as a real provider would answer a miss. */
+    var missTitles: Set<String> = emptySet()
+
+    override suspend fun fetch(query: LyricsQuery): LyricsPayload {
+        if (query.title in missTitles) return LyricsPayload.NotFound
+        return LyricsPayload.Found(
+            raw = "[00:01.00] ${query.title}\n[00:02.00] Line two\n",
+            title = query.title,
+            artist = query.artist,
+            videoId = query.videoId,
+        )
+    }
 }
 
 /** Stands in for the translator and remembers what it was asked. */
