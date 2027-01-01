@@ -47,6 +47,16 @@ interface MusicSource {
     suspend fun getArtistPage(artist: String): SourceResult<ArtistPage> =
         SourceResult.Success(ArtistPage())
 
+    /**
+     * The artist's portrait, resolved without loading the full artist page
+     * when the source can answer from search. Null when the source has no
+     * portrait; callers show a neutral placeholder rather than another
+     * artist's or track's art.
+     */
+    suspend fun getArtistImage(artist: String): String? =
+        (getArtistPage(artist) as? SourceResult.Success)?.data?.imageUrl
+            ?.takeIf { it.isNotBlank() }
+
     /** Charts / most popular. [region] is the ISO 3166-1 alpha-2 code (e.g.
      * "US", "IN") the chart should be served for; null means the source's
      * configured or default region. */

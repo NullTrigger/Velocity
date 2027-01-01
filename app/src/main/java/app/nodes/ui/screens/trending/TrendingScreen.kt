@@ -36,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -199,12 +198,7 @@ fun TrendingScreen(
                 }
 
                 item(key = "artists") {
-                    val artists = remember(tracks) {
-                        tracks.map { it.artist to it.artworkUri }
-                            .filter { pair -> pair.first.isNotBlank() }
-                            .distinctBy { pair -> pair.first }
-                            .take(12)
-                    }
+                    val artists = state.artists
                     if (artists.isNotEmpty()) {
                         Column(
                             modifier = Modifier
@@ -224,12 +218,11 @@ fun TrendingScreen(
                                 contentPadding = PaddingValues(horizontal = 20.dp),
                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
-                                items(artists, key = { artist -> artist.first }) { artist ->
-
+                                items(artists, key = { artist -> artist.name.lowercase() }) { artist ->
                                     TrendingArtistTile(
-                                        name = artist.first,
-                                        artworkUri = state.artistImages[artist.first] ?: artist.second,
-                                        onClick = { onOpenArtist(artist.first) },
+                                        name = artist.name,
+                                        artworkUri = artist.imageUrl,
+                                        onClick = { onOpenArtist(artist.name) },
                                     )
                                 }
                             }
@@ -452,14 +445,32 @@ private fun TrendingArtistTile(
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Artwork(
-            artworkUri = artworkUri,
-            title = name,
-            modifier = Modifier.size(76.dp),
-            shape = CircleShape,
-            contentScale = ContentScale.Crop,
-            targetPx = 300,
-        )
+        if (artworkUri.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .size(76.dp)
+                    .clip(CircleShape)
+                    .background(VelocityColors.Indigo.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = name.trim().firstOrNull()?.uppercase() ?: "?",
+                    fontFamily = SpartialSans,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 26.sp,
+                    color = VelocityColors.Indigo,
+                )
+            }
+        } else {
+            Artwork(
+                artworkUri = artworkUri,
+                title = name,
+                modifier = Modifier.size(76.dp),
+                shape = CircleShape,
+                contentScale = ContentScale.Crop,
+                targetPx = 300,
+            )
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             text = name,

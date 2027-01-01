@@ -195,26 +195,27 @@ class InnerTubeClient @Inject constructor(
         InnerTubeHome(InnerTubeParser.homeSections(root))
     }
 
-    /** Search the catalog for the exact artist browse endpoint. */
-    internal suspend fun artistBrowseId(artist: String): String? = withContext(Dispatchers.IO) {
-        if (artist.isBlank()) return@withContext null
-        val payload = buildJsonObject {
-            put("context", contextFor(WEB_REMIX))
-            put("query", artist)
-        }
-        val root = withRetry { post("search", payload, WEB_REMIX, authenticated = false) }
-        InnerTubeParser.artistBrowseId(root, artist) ?: run {
-            val filteredPayload = buildJsonObject {
+    /** Search the catalog for the exact artist hit (browse id + avatar). */
+    internal suspend fun artistHit(artist: String): InnerTubeParser.ArtistHit? =
+        withContext(Dispatchers.IO) {
+            if (artist.isBlank()) return@withContext null
+            val payload = buildJsonObject {
                 put("context", contextFor(WEB_REMIX))
                 put("query", artist)
-                put("params", MUSIC_ARTISTS_FILTER)
             }
-            val filtered = runCatching {
-                withRetry { post("search", filteredPayload, WEB_REMIX, authenticated = false) }
-            }.getOrNull()
-            filtered?.let { InnerTubeParser.artistBrowseId(it, artist) }
+            val root = withRetry { post("search", payload, WEB_REMIX, authenticated = false) }
+            InnerTubeParser.artistHit(root, artist) ?: run {
+                val filteredPayload = buildJsonObject {
+                    put("context", contextFor(WEB_REMIX))
+                    put("query", artist)
+                    put("params", MUSIC_ARTISTS_FILTER)
+                }
+                val filtered = runCatching {
+                    withRetry { post("search", filteredPayload, WEB_REMIX, authenticated = false) }
+                }.getOrNull()
+                filtered?.let { InnerTubeParser.artistHit(it, artist) }
+            }
         }
-    }
 
     /** Artist page as YouTube Music presents its popularity and release shelves. */
     internal suspend fun artistPage(artistBrowseId: String, artistName: String): ArtistPage =

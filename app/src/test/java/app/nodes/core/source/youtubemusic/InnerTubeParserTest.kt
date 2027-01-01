@@ -426,6 +426,60 @@ class InnerTubeParserTest {
     }
 
     @Test
+    fun `artist hit reads the square avatar carried by the top result card`() {
+        val root = json(
+            """
+            {"contents":[{"musicCardShelfRenderer":{
+              "title":{"runs":[{"text":"Arijit Singh"}]},
+              "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[
+                {"url":"https://img.example/avatar60.jpg","width":60,"height":60},
+                {"url":"https://img.example/avatar120.jpg","width":120,"height":120}]}}},
+              "onTap":{"browseEndpoint":{"browseId":"UCarijit",
+                "browseEndpointContextSupportedConfigs":{"browseEndpointContextMusicConfig":{"pageType":"MUSIC_PAGE_TYPE_ARTIST"}}}}
+            }}]}
+            """.trimIndent(),
+        )
+
+        val hit = InnerTubeParser.artistHit(root, "Arijit Singh")
+
+        assertEquals("UCarijit", hit?.browseId)
+        assertEquals("https://img.example/avatar120.jpg", hit?.imageUrl)
+    }
+
+    @Test
+    fun `artist page prefers the square microformat avatar over the wide banner`() {
+        val root = json(
+            """
+            {"header":{"musicImmersiveHeaderRenderer":{
+              "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[
+                {"url":"https://img.example/banner2456.jpg","width":2456,"height":1023},
+                {"url":"https://img.example/banner1440.jpg","width":1440,"height":600}]}}}
+            }},
+            "microformat":{"microformatDataRenderer":{"thumbnail":{"thumbnails":[
+              {"url":"https://img.example/avatar544.jpg","width":544,"height":544}]}}}}
+            """.trimIndent(),
+        )
+
+        assertEquals("https://img.example/avatar544.jpg", InnerTubeParser.artistPage(root).imageUrl)
+    }
+
+    @Test
+    fun `artist page takes the foreground portrait from a visual header`() {
+        val root = json(
+            """
+            {"header":{"musicVisualHeaderRenderer":{
+              "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[
+                {"url":"https://img.example/wide.jpg","width":1920,"height":800}]}}},
+              "foregroundThumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[
+                {"url":"https://img.example/face300.jpg","width":300,"height":300}]}}}
+            }}}
+            """.trimIndent(),
+        )
+
+        assertEquals("https://img.example/face300.jpg", InnerTubeParser.artistPage(root).imageUrl)
+    }
+
+    @Test
     fun `artist page reads avatar nested under a modern page header renderer`() {
         val root = json(
             """

@@ -149,13 +149,27 @@ class YouTubeMusicSource @Inject constructor(
     override suspend fun getArtistPage(artist: String): SourceResult<ArtistPage> {
         if (artist.isBlank()) return SourceResult.Success(ArtistPage())
         return runCatching {
-            val browseId = innerTube.artistBrowseId(artist)
+            val hit = innerTube.artistHit(artist.trim())
                 ?: return@runCatching ArtistPage()
-            innerTube.artistPage(browseId, artist.trim())
+            innerTube.artistPage(hit.browseId, artist.trim())
         }.fold(
             onSuccess = { SourceResult.Success(it) },
             onFailure = { it.asFailure() },
         )
+    }
+
+    override suspend fun getArtistImage(artist: String): String? {
+        val name = artist.trim()
+        if (name.isEmpty()) return null
+        return runCatching {
+            val hit = innerTube.artistHit(name)
+            if (hit == null) {
+                null
+            } else {
+                hit.imageUrl?.takeIf { it.isNotBlank() }
+                    ?: innerTube.artistPage(hit.browseId, name).imageUrl?.takeIf { it.isNotBlank() }
+            }
+        }.getOrNull()
     }
 
     override suspend fun getTrending(limit: Int, region: String?): SourceResult<List<Track>> {

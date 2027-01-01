@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.nodes.core.data.LibraryRepository
 import app.nodes.core.data.SettingsRepository
+import app.nodes.core.model.ArtistCredits
 import app.nodes.core.model.SourceErrorType
 import app.nodes.core.model.SourceId
 import app.nodes.core.model.SourceResult
@@ -17,6 +18,9 @@ import app.nodes.core.source.MusicSource
 import app.nodes.core.source.SourceRegistry
 import app.nodes.core.suggestions.TasteProfile
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,8 +31,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
+
+/** One artist tile in the Trending rail. */
+data class TrendingArtist(
+    val name: String,
+    val imageUrl: String? = null,
+)
 
 data class TrendingUiState(
     val loading: Boolean = true,
@@ -36,8 +49,8 @@ data class TrendingUiState(
     val error: SourceErrorType? = null,
     val sourceName: String = "",
     val sourceId: SourceId = SourceId.LOCAL,
-    /** Artist name -> portrait URL resolved from the artist's browse page. */
-    val artistImages: Map<String, String> = emptyMap(),
+    /** Individual artist tiles, with portraits resolved from the source. */
+    val artists: List<TrendingArtist> = emptyList(),
     /** The categories this listener plays most, strongest first; empty until they have played something. */
     val tasteClusters: List<String> = emptyList(),
 )
@@ -74,7 +87,7 @@ class TrendingViewModel @Inject constructor(
     }
 
     private suspend fun load(sourceId: SourceId) {
-        _state.update { it.copy(loading = true, error = null, artistImages = emptyMap()) }
+        _state.update { it.copy(loading = true, error = null, artists = emptyList()) }
         val source = registry.byId(sourceId) ?: registry.primary()
         loadCatalogTracks(source)
     }
@@ -91,6 +104,10 @@ class TrendingViewModel @Inject constructor(
                 // chart behind them in popularity order. Nothing is added or
                 // removed, so it is still the real chart.
                 val tracks = taste.rank(chart)
+                val credits = tracks.map { it.artist }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .take(MAX_ARTISTS)
                 _state.update {
                     it.copy(
                         loading = false,
@@ -99,10 +116,12 @@ class TrendingViewModel @Inject constructor(
                         error = if (result.data.isEmpty()) SourceErrorType.NOT_FOUND else null,
                         sourceName = source.displayName,
                         sourceId = source.id,
-                        artistImages = emptyMap(),
+                        // Placeholders keep the rail's order stable while the
+                        // portraits resolve in parallel below.
+                        artists = credits.map { name -> TrendingArtist(name) },
                     )
                 }
-                loadArtistImages(source, result.data)
+                resolveArtists(source, tracks, credits)
             }
 
             is SourceResult.Failure -> _state.update {
@@ -129,31 +148,89 @@ class TrendingViewModel @Inject constructor(
     }.getOrDefault(TasteProfile())
 
     /**
-     * Artist portraits are not carried on track rows, so each chart artist's
-     * browse page is asked for its header image. Runs after the chart is on
-     * screen; an artist whose page has no image simply keeps the track art.
+     * Artist portraits are not carried on track rows, so each chart credit is
+     * resolved to a square portrait through the source. A combined credit
+     * ("A, B & C") is first tried whole (so names that contain commas stay
+     * intact), then split into individual artists when the search has no exact
+     * match. Portraits land incrementally as each lookup finishes.
      */
-    private fun loadArtistImages(source: MusicSource, tracks: List<Track>) {
-        val names = tracks.map { it.artist }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .take(12)
-        if (names.isEmpty()) return
-        viewModelScope.launch {
-            val images = LinkedHashMap<String, String>()
-            names.forEach { name ->
-                val image = source.getArtistPage(name)
-                    .let { (it as? SourceResult.Success)?.data?.imageUrl }
-                    ?.takeIf { it.isNotBlank() }
-                if (image != null) images[name] = image
-            }
-            _state.update { current ->
-                if (current.tracks === tracks || current.tracks == tracks) {
-                    current.copy(artistImages = images)
-                } else {
-                    current
+    private suspend fun resolveArtists(
+        source: MusicSource,
+        tracks: List<Track>,
+        credits: List<String>,
+    ) {
+        if (credits.isEmpty()) return
+        val cache = mutableMapOf<String, String?>()
+        suspend fun lookup(name: String): String? {
+            val key = name.trim().lowercase()
+            if (cache.containsKey(key)) return cache[key]
+            val image = runCatching { source.getArtistImage(name) }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+            cache[key] = image
+            return image
+        }
+
+        val results = Array(credits.size) { index ->
+            listOf(TrendingArtist(credits[index]))
+        }
+        fun currentArtists(): List<TrendingArtist> {
+            val seen = mutableSetOf<String>()
+            val out = mutableListOf<TrendingArtist>()
+            for (items in results) {
+                for (artist in items) {
+                    if (!seen.add(artist.name.lowercase())) continue
+                    out += artist
+                    if (out.size >= MAX_ARTISTS) return out
                 }
             }
+            return out
         }
+
+        val gate = Semaphore(MAX_PARALLEL_ARTIST_LOOKUPS)
+        coroutineScope {
+            credits.mapIndexed { index, credit ->
+                launch {
+                    gate.withPermit {
+                        if (_state.value.tracks !== tracks) return@withPermit
+                        results[index] = resolveCredit(credit) { name -> lookup(name) }
+                        val artists = currentArtists()
+                        _state.update { current ->
+                            if (current.tracks === tracks) {
+                                current.copy(artists = artists)
+                            } else {
+                                current
+                            }
+                        }
+                    }
+                }
+            }.joinAll()
+        }
+    }
+
+    private suspend fun resolveCredit(
+        credit: String,
+        lookup: suspend (String) -> String?,
+    ): List<TrendingArtist> {
+        val cleaned = credit.trim()
+        val fullImage = lookup(cleaned)
+        if (fullImage != null) return listOf(TrendingArtist(cleaned, fullImage))
+        val names = ArtistCredits.names(cleaned)
+        if (names.size <= 1) return listOf(TrendingArtist(cleaned))
+        val parts = coroutineScope {
+            names.map { name ->
+                async { TrendingArtist(name, lookup(name)) }
+            }.awaitAll()
+        }
+        return if (parts.any { it.imageUrl != null }) {
+            parts
+        } else {
+            listOf(TrendingArtist(cleaned))
+        }
+    }
+
+    private companion object {
+        const val MAX_ARTISTS = 12
+        const val MAX_PARALLEL_ARTIST_LOOKUPS = 4
     }
 }

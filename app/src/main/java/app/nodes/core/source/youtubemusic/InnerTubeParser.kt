@@ -56,6 +56,12 @@ internal object InnerTubeParser {
         val tracks: List<Track>,
     )
 
+    /** Exact artist search hit: the browse id plus the avatar the result carried. */
+    data class ArtistHit(
+        val browseId: String,
+        val imageUrl: String? = null,
+    )
+
     /**
      * One shelf on an artist browse page: its heading, the rows under it, and
      * whether every row is an album card. A shelf whose heading names no
@@ -181,27 +187,50 @@ internal object InnerTubeParser {
         walk(root)
 
         val header = root["header"] as? JsonObject
-        var imageUrl = header?.let { h ->
-            listOf(
-                "musicImmersiveHeaderRenderer",
+        var imageUrl: String? = null
+
+        // Artist pages lead with a wide landscape banner. A circular artist
+        // tile needs the square avatar: the foreground thumbnail when the
+        // header offers one, then the page-header image, then the square
+        // microformat portrait YouTube publishes for the same artist.
+        header?.let { h ->
+            imageUrl = listOf(
                 "musicVisualHeaderRenderer",
+                "musicImmersiveHeaderRenderer",
                 "musicResponsiveHeaderRenderer",
                 "musicHeaderRenderer",
                 "musicDetailHeaderRenderer",
             ).firstNotNullOfOrNull { key ->
-                (h[key] as? JsonObject)?.let { renderer ->
-                    musicThumbnail(renderer)
-                        ?: (renderer["foregroundThumbnail"] as? JsonObject)?.let(::musicThumbnail)
-                        ?: largestImage(renderer)
-                }
-            } ?: musicThumbnail(h)
+                // musicThumbnail checks foregroundThumbnail before the wide
+                // background thumbnail, so a visual header yields its portrait.
+                (h[key] as? JsonObject)
+                    ?.takeIf { it.containsKey("foregroundThumbnail") }
+                    ?.let(::musicThumbnail)
+            }
         }
-        // Newer artist pages keep the photo under a page header view model
-        // ("imageViewModel.image.sources") instead of a music header renderer,
-        // exactly like the album page case, so it is read the same way.
         if (imageUrl == null) {
             walkRenderers(root, "pageHeaderViewModel") { model ->
-                if (imageUrl == null) imageUrl = largestImage(model)
+                if (imageUrl == null) imageUrl = pageHeaderImage(model)
+            }
+        }
+        if (imageUrl == null) {
+            imageUrl = (root["microformat"] as? JsonObject)
+                ?.get("microformatDataRenderer")?.obj()
+                ?.let(::musicThumbnail)
+        }
+        if (imageUrl == null) {
+            imageUrl = header?.let { h ->
+                listOf(
+                    "musicImmersiveHeaderRenderer",
+                    "musicVisualHeaderRenderer",
+                    "musicResponsiveHeaderRenderer",
+                    "musicHeaderRenderer",
+                    "musicDetailHeaderRenderer",
+                ).firstNotNullOfOrNull { key ->
+                    (h[key] as? JsonObject)?.let { renderer ->
+                        musicThumbnail(renderer) ?: largestImage(renderer)
+                    }
+                } ?: musicThumbnail(h)
             }
         }
         if (imageUrl == null) imageUrl = header?.let(::largestImage)
@@ -258,10 +287,17 @@ internal object InnerTubeParser {
     }
 
     /** Find the matching artist result in a music search (filtered or unfiltered). */
-    fun artistBrowseId(root: JsonObject, artist: String): String? {
+    fun artistBrowseId(root: JsonObject, artist: String): String? = artistHit(root, artist)?.browseId
+
+    /**
+     * Exact artist search hit: its browse id and the avatar carried by the
+     * matched result, so a portrait can be shown without loading the whole
+     * artist page.
+     */
+    fun artistHit(root: JsonObject, artist: String): ArtistHit? {
         val wanted = artist.trim()
         if (wanted.isEmpty()) return null
-        var match: String? = null
+        var match: ArtistHit? = null
 
         // Unfiltered searches put the exact artist in a top-result card; newer
         // responses wrap that card in musicCardShelfRenderer rather than a list
@@ -271,7 +307,8 @@ internal object InnerTubeParser {
             val title = card["title"]?.text()?.trim()
                 ?: card["title"]?.let(::dynamicText)?.trim()
             if (title.equals(wanted, ignoreCase = true)) {
-                match = artistBrowseIdIn(card["onTap"]?.obj() ?: card)
+                val artistId = artistBrowseIdIn(card["onTap"]?.obj() ?: card)
+                if (artistId != null) match = ArtistHit(artistId, musicThumbnail(card))
             }
         }
         if (match != null) return match
@@ -286,7 +323,7 @@ internal object InnerTubeParser {
             if (title.equals(wanted, ignoreCase = true)) {
                 val artistId = artistBrowseIdIn(row)
                 if (artistId != null && (firstVideoId(row) == null || hasPrimaryArtistEndpoint(row, titleElement))) {
-                    match = artistId
+                    match = ArtistHit(artistId, musicThumbnail(row))
                 }
             }
         }
@@ -296,7 +333,9 @@ internal object InnerTubeParser {
             val title = row["title"]?.text()?.trim() ?: row["title"]?.let(::dynamicText)?.trim()
             if (title.equals(wanted, ignoreCase = true)) {
                 val artistId = artistBrowseIdIn(row)
-                if (artistId != null && firstVideoId(row) == null) match = artistId
+                if (artistId != null && firstVideoId(row) == null) {
+                    match = ArtistHit(artistId, musicThumbnail(row))
+                }
             }
         }
         return match
@@ -1178,26 +1217,57 @@ internal object InnerTubeParser {
         return best
     }
 
-    private fun musicThumbnail(row: JsonObject): String? {
-        for (key in listOf("thumbnail", "thumbnailRenderer", "foregroundThumbnail")) {
-            val outer = row[key] as? JsonObject ?: continue
-            val inner = outer["musicThumbnailRenderer"]?.obj()
-                ?: outer["croppedSquareThumbnailRenderer"]?.obj()
-                ?: outer["musicAnimatedThumbnailRenderer"]?.obj()?.get("backupRenderer")?.obj()
-                ?: outer
-            val thumbs = ((inner["thumbnail"] as? JsonObject)?.get("thumbnails")
-                ?: inner["thumbnails"]) as? JsonArray ?: continue
-            val sized = thumbs.mapNotNull { element ->
-                val obj = element as? JsonObject ?: return@mapNotNull null
-                val url = obj["url"]?.string() ?: return@mapNotNull null
-                val area = (obj["width"]?.int() ?: 0) * (obj["height"]?.int() ?: 0)
-                url to area
+    /** The avatar in a page-header view model, ignoring any wide background banner. */
+    private fun pageHeaderImage(model: JsonObject): String? {
+        var avatar: String? = null
+
+        fun scan(node: JsonElement) {
+            if (avatar != null) return
+            when (node) {
+                is JsonObject -> {
+                    val image = node["image"] as? JsonObject
+                    if (image != null) {
+                        avatar = largestImage(image)
+                        if (avatar != null) return
+                    }
+                    for ((key, value) in node) {
+                        if (key.contains("background", ignoreCase = true)) continue
+                        scan(value)
+                    }
+                }
+
+                is JsonArray -> node.forEach(::scan)
+                else -> Unit
             }
-            val url = sized.maxByOrNull { it.second }?.takeIf { it.second > 0 }?.first
-                ?: sized.lastOrNull()?.first
-            if (url != null) return url
+        }
+
+        scan(model)
+        return avatar ?: largestImage(model)
+    }
+
+    private fun musicThumbnail(row: JsonObject): String? {
+        for (key in listOf("foregroundThumbnail", "thumbnail", "thumbnailRenderer")) {
+            val outer = row[key] as? JsonObject ?: continue
+            thumbnailFrom(outer)?.let { return it }
         }
         return null
+    }
+
+    private fun thumbnailFrom(outer: JsonObject): String? {
+        val inner = outer["musicThumbnailRenderer"]?.obj()
+            ?: outer["croppedSquareThumbnailRenderer"]?.obj()
+            ?: outer["musicAnimatedThumbnailRenderer"]?.obj()?.get("backupRenderer")?.obj()
+            ?: outer
+        val thumbs = ((inner["thumbnail"] as? JsonObject)?.get("thumbnails")
+            ?: inner["thumbnails"]) as? JsonArray ?: return null
+        val sized = thumbs.mapNotNull { element ->
+            val obj = element as? JsonObject ?: return@mapNotNull null
+            val url = obj["url"]?.string() ?: return@mapNotNull null
+            val area = (obj["width"]?.int() ?: 0) * (obj["height"]?.int() ?: 0)
+            url to area
+        }
+        return sized.maxByOrNull { it.second }?.takeIf { it.second > 0 }?.first
+            ?: sized.lastOrNull()?.first
     }
 
     /** Page type of a browse endpoint, e.g. `MUSIC_PAGE_TYPE_ALBUM`. */
