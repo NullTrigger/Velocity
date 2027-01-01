@@ -7,6 +7,7 @@ package app.nodes.ui.screens.player
 
 import android.app.Application
 import android.content.Context
+import android.os.Looper.getMainLooper
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -37,7 +38,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
@@ -195,10 +198,18 @@ class NowPlayingTranslationTest {
     private suspend fun awaitCondition(condition: () -> Boolean) {
         withTimeout(10_000L) {
             while (!condition()) {
+                // The view model runs on Dispatchers.Main, which Robolectric
+                // backs with a paused looper and a paused clock. Idling runs
+                // the coroutines the view model posted there. Advancing the
+                // clock by the lyrics start delay lets the view model's
+                // `delay` before a cold lookup fire. The real time the test
+                // thread then sleeps lets DataStore edits and Room queries,
+                // which use their own dispatchers, finish.
+                shadowOf(getMainLooper()).idle()
+                shadowOf(ShadowSystemClock::class.java).advanceBy(
+                    NowPlayingViewModel.LYRICS_START_DELAY_MS,
+                )
                 kotlinx.coroutines.delay(10L)
-                // DataStore edits and Room queries post to other dispatchers;
-                // yielding keeps the test thread from starving them.
-                kotlinx.coroutines.yield()
             }
         }
     }
