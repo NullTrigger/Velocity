@@ -66,7 +66,6 @@ import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Check
@@ -492,7 +491,6 @@ fun NowPlayingScreen(
                     PlayerTopBar(
                         mode = mode,
                         onExitMode = { mode = PlayerMode.CONTROLS },
-                        onReFetchLyrics = { viewModel.refreshLyrics() },
                         onToggleTranslation = {
                             when {
                                 showTranslatedLyrics -> viewModel.showOriginalLyrics()
@@ -508,11 +506,6 @@ fun NowPlayingScreen(
                         translationAvailable = lyrics.lines.isNotEmpty() && !lyricsLoading,
                         translationCached = translationCached,
                         translationTargetLanguage = targetLanguageName,
-                        lyricProviders = lyricProviders,
-                        // The tick follows the source actually shown; a pick that
-                        // missed says so above the lines instead.
-                        activeProviderName = lyrics.provider,
-                        onPickProvider = { viewModel.refreshLyrics(preferProvider = it) },
                     )
 
                     playerState.embeddedVideoId?.let { videoId ->
@@ -682,16 +675,12 @@ fun NowPlayingScreen(
 private fun PlayerTopBar(
     mode: PlayerMode,
     onExitMode: () -> Unit,
-    onReFetchLyrics: (() -> Unit)? = null,
     onToggleTranslation: (() -> Unit)? = null,
     translated: Boolean = false,
     translationLoading: Boolean = false,
     translationAvailable: Boolean = false,
     translationCached: Boolean = false,
     translationTargetLanguage: String = "",
-    lyricProviders: List<Pair<String, String>> = emptyList(),
-    activeProviderName: String? = null,
-    onPickProvider: ((String) -> Unit)? = null,
 ) {
     if (mode == PlayerMode.CONTROLS) return
     Row(
@@ -727,79 +716,6 @@ private fun PlayerTopBar(
                 background = Color.Black.copy(alpha = 0.26f),
             )
             Spacer(Modifier.width(8.dp))
-        }
-        if (mode == PlayerMode.LYRICS && onReFetchLyrics != null && onPickProvider != null) {
-            // The lyrics' own three-dot menu: ask again - the caching is
-            // stepped over on purpose when a song's lyrics has come back
-            // wrong or empty - or point the lookup at one source first.
-            // Picking a source only re-orders this song's lookup; Settings
-            // still owns the permanent order.
-            var expanded by remember { mutableStateOf(false) }
-            Box {
-                CircleIconButton(
-                    icon = Icons.Rounded.MoreVert,
-                    contentDescription = stringResource(R.string.player_lyrics_options),
-                    onClick = { expanded = true },
-                    filled = true,
-                    background = Color.Black.copy(alpha = 0.26f),
-                )
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                ) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = stringResource(R.string.player_lyrics_refetch),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = SpartialWhite,
-                            )
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = null,
-                                tint = SpartialGrey,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onReFetchLyrics()
-                        },
-                    )
-                    HorizontalDivider()
-                    Text(
-                        text = stringResource(R.string.player_lyrics_provider_header),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SpartialGrey,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                    lyricProviders.forEach { (id, name) ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = name,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (name == activeProviderName) SpartialWhite else SpartialWhite.copy(alpha = 0.75f),
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = if (name == activeProviderName) Icons.Rounded.Check else Icons.Rounded.Lyrics,
-                                    contentDescription = null,
-                                    tint = SpartialGrey,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                            onClick = {
-                                expanded = false
-                                onPickProvider(id)
-                            },
-                        )
-                    }
-                }
-            }
         }
     }
 }
