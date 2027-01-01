@@ -1,0 +1,232 @@
+/*
+ * Copyright (C) 2026 The Spartial Music Authors.
+ * Licensed under GPL-3.0-or-later. See LICENSE.
+ */
+
+package app.nodes.ui.screens.player
+
+import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.nodes.core.cover.CoverResolver
+import app.nodes.core.data.LibraryRepository
+import app.nodes.core.data.LyricsRepository
+import app.nodes.core.data.SettingsRepository
+import app.nodes.core.data.db.SpartialDatabase
+import app.nodes.core.integrations.IntegrationPreferences
+import app.nodes.core.lyrics.LyricsPayload
+import app.nodes.core.lyrics.LyricsProviders
+import app.nodes.core.lyrics.LyricsProvider
+import app.nodes.core.lyrics.LyricsQuery
+import app.nodes.core.lyrics.LyricsTranslation
+import app.nodes.core.model.LyricLine
+import app.nodes.core.model.Track
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import kotlin.io.path.createTempDirectory
+
+/**
+ * The lyrics translation switch on Now Playing, against the real repository,
+ * settings store and library database. Only the translator is replaced: its
+ * endpoint is hardcoded, so a unit test would otherwise reach Google.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class NowPlayingTranslationTest {
+
+    private lateinit var db: SpartialDatabase
+    private lateinit var settings: SettingsRepository
+    private lateinit var viewModel: NowPlayingViewModel
+    private lateinit var tempDir: File
+    private val translator = RecordingTranslator()
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        tempDir = createTempDirectory("now-playing-translation").toFile()
+        db = Room.inMemoryDatabaseBuilder(context, SpartialDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        settings = SettingsRepository(
+            PreferenceDataStoreFactory.create(
+                produceFile = { File(tempDir, "settings.preferences_pb") },
+            ),
+        )
+        val library = LibraryRepository(db.trackDao(), db.libraryDao(), db.queueDao())
+        val repository = LyricsRepository(
+            context,
+            settings,
+            Json { ignoreUnknownKeys = true },
+            setOf(StubLyricsProvider()),
+        )
+        viewModel = NowPlayingViewModel(
+            appContext = context,
+            repository = repository,
+            library = library,
+            settings = settings,
+            integrationPreferences = IntegrationPreferences(context),
+            coverResolver = CoverResolver(emptySet()),
+            lyricsTranslation = translator,
+        )
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `translation is off by default`() = runBlocking {
+        viewModel.onTrackChanged(TRACK)
+
+        awaitLyrics()
+
+        assertFalse(viewModel.showTranslatedLyrics.value)
+        assertNull(viewModel.translatedLyrics.value)
+        assertEquals(0, translator.requests.size)
+    }
+
+    @Test
+    fun `switching on translates the current song`() = runBlocking {
+        viewModel.onTrackChanged(TRACK)
+        awaitLyrics()
+        assertEquals(0, translator.requests.size)
+
+        settings.setLyricsTranslate(true)
+
+        awaitTranslation()
+        assertTrue(viewModel.showTranslatedLyrics.value)
+        assertEquals("en", translator.requests.single().second)
+        assertEquals("Line one", translator.requests.single().first)
+    }
+
+    @Test
+    fun `a new song is translated when the switch is on`() = runBlocking {
+        settings.setLyricsTranslate(true)
+        viewModel.onTrackChanged(TRACK)
+
+        awaitLyrics()
+        awaitTranslation()
+
+        assertTrue(viewModel.showTranslatedLyrics.value)
+        assertEquals(1, translator.requests.size)
+    }
+
+    @Test
+    fun `changing the target language re-translates the current song`() = runBlocking {
+        viewModel.onTrackChanged(TRACK)
+        awaitLyrics()
+        settings.setLyricsTranslate(true)
+        awaitTranslation()
+
+        settings.setLyricsTargetLanguage("es")
+
+        awaitTranslation(count = 2)
+        assertEquals(listOf("en", "es"), translator.requests.map { it.second })
+        assertEquals("es", viewModel.translatedLanguage.value)
+    }
+
+    @Test
+    fun `switching off returns to the original lyrics`() = runBlocking {
+        viewModel.onTrackChanged(TRACK)
+        awaitLyrics()
+        settings.setLyricsTranslate(true)
+        awaitTranslation()
+        assertTrue(viewModel.showTranslatedLyrics.value)
+
+        settings.setLyricsTranslate(false)
+
+        awaitCondition { !viewModel.showTranslatedLyrics.value }
+        assertFalse(viewModel.translationLoading.value)
+        assertFalse(viewModel.translationError.value)
+        assertNull(viewModel.translatedLyrics.value)
+    }
+
+    @Test
+    fun `a new song does not keep the previous translation`() = runBlocking {
+        settings.setLyricsTranslate(true)
+        viewModel.onTrackChanged(TRACK)
+        awaitLyrics()
+        awaitTranslation()
+        assertEquals(1, translator.requests.size)
+
+        val other = TRACK.copy(id = "other:1", videoId = "video-other", title = "Other Song")
+        viewModel.onTrackChanged(other)
+
+        awaitCondition { viewModel.lyrics.value.lines.size == 2 }
+        awaitTranslation(count = 2)
+        assertEquals("Other Song", translator.requests.last().first)
+    }
+
+    private suspend fun awaitLyrics() {
+        awaitCondition { viewModel.lyrics.value.lines.size == 2 }
+    }
+
+    private suspend fun awaitTranslation(count: Int = 1) {
+        awaitCondition { translator.requests.size >= count && !viewModel.translationLoading.value }
+    }
+
+    private suspend fun awaitCondition(condition: () -> Boolean) {
+        withTimeout(10_000L) {
+            while (!condition()) {
+                kotlinx.coroutines.delay(10L)
+                // DataStore edits and Room queries post to other dispatchers;
+                // yielding keeps the test thread from starving them.
+                kotlinx.coroutines.yield()
+            }
+        }
+    }
+
+    private companion object {
+        val TRACK = Track(
+            id = "track:1",
+            title = "Test Song",
+            artist = "Test Artist",
+            videoId = "video-1",
+        )
+    }
+}
+
+/**
+ * Answers every query with two synced lines that pass the repository's match
+ * guard. The repository only reaches providers whose id is on its known list,
+ * so the stub borrows one that is on by default.
+ */
+private class StubLyricsProvider : LyricsProvider {
+    override val id = LyricsProviders.LRCLIB
+    override val displayName = "Stub"
+
+    override suspend fun fetch(query: LyricsQuery): LyricsPayload = LyricsPayload.Found(
+        raw = "[00:01.00] Line one\n[00:02.00] Line two\n",
+        title = query.title,
+        artist = query.artist,
+        videoId = query.videoId,
+    )
+}
+
+/** Stands in for the translator and remembers what it was asked. */
+private class RecordingTranslator : LyricsTranslation(OkHttpClient()) {
+    val requests = mutableListOf<Pair<String, String>>()
+
+    /** One entry per call: the first line's text and the target language. */
+    override suspend fun translate(lines: List<LyricLine>, targetLanguage: String): List<LyricLine> {
+        requests.add(lines.firstOrNull()?.text.orEmpty() to targetLanguage)
+        return lines
+    }
+}

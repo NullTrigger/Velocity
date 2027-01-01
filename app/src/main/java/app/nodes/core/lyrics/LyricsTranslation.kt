@@ -46,7 +46,7 @@ object TranslationLanguages {
  * translation.
  */
 @Singleton
-class LyricsTranslation @Inject constructor(
+open class LyricsTranslation @Inject constructor(
     private val http: OkHttpClient,
 ) {
     private val lock = Any()
@@ -61,7 +61,7 @@ class LyricsTranslation @Inject constructor(
      * cannot be matched back to the input line-by-line falls back to per-line
      * retries so lyrics never shift against the wrong timestamps.
      */
-    suspend fun translate(lines: List<LyricLine>, targetLanguage: String): List<LyricLine> {
+    open suspend fun translate(lines: List<LyricLine>, targetLanguage: String): List<LyricLine> {
         if (lines.isEmpty()) return emptyList()
         val target = normalizeLanguage(targetLanguage)
         val cacheKey = cacheKey(lines, target)
