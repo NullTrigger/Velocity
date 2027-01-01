@@ -189,7 +189,9 @@ class NowPlayingTranslationTest {
         // The stub answers each song with its own title as the first line, so
         // this tells the first song's lyrics apart from the second's.
         assertEquals("Other Song", translator.requests.last().first)
-        assertFalse("a new song must not keep the previous translation", viewModel.showTranslatedLyrics.value)
+        // Auto-translate is on, so the new song's translation is shown.
+        assertTrue(viewModel.showTranslatedLyrics.value)
+        assertEquals("Other Song", viewModel.translatedLyrics.value?.firstOrNull()?.text)
     }
 
     @Test
