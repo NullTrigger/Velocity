@@ -206,7 +206,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Spartial-Music-${{ matrix.flavor }}-${{ steps.version.outputs.version }}
+          name: Velocity-${{ matrix.flavor }}-${{ steps.version.outputs.version }}
           path: ${{ steps.sign.outputs.signedFile }}
           if-no-files-found: error
           retention-days: 30

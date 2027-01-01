@@ -97,15 +97,15 @@ jobs:
             exit 1
           }
 
-          cp "$GMS" dist/Spartial-Music-Nightly-GMS.apk
-          cp "$FOSS" dist/Spartial-Music-Nightly-FOSS.apk
+          cp "$GMS" dist/Velocity-Nightly-GMS.apk
+          cp "$FOSS" dist/Velocity-Nightly-FOSS.apk
 
           ls -lh dist
 
       - name: Upload Nightly APKs
         uses: actions/upload-artifact@v4
         with:
-          name: Spartial-Music-Nightly
+          name: Velocity-Nightly
           path: dist/*.apk
           if-no-files-found: error
           retention-days: 14
@@ -114,7 +114,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Spartial-Music-Reports
+          name: Velocity-Reports
           path: |
             app/build/reports/lint-results-gmsDebug.html
             app/build/reports/lint-results-fossDebug.html
