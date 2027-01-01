@@ -230,9 +230,11 @@ fun PlayerBackdrop(
  *    artwork, drained of most of its saturation and covered by the palette's
  *    dominant colour. It fills the whole screen, so the whole lower half
  *    reads as one soft, monochrome-tinted wash.
- *  - **The sharp art.** The cover itself, edge to edge, behind the status bar,
- *    with the top corners rounded like a phone frame. An alpha mask dissolves
- *    it into the bed, so there is no hard edge where the art ends.
+ *  - **The blurred art.** The cover itself, edge to edge, behind the status
+ *    bar, with the top corners rounded like a phone frame and a Gaussian blur
+ *    laid over it. A gradient scrim darkens it toward the deep shade and an
+ *    alpha mask dissolves it into the bed, so there is no hard edge where the
+ *    art ends.
  *
  * The two layers live in one captured [hazeState] source and sit beside the
  * controls rather than above them, so the glass buttons read the artwork and
@@ -250,13 +252,13 @@ fun PlayerEdgeBackdrop(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
-    // The sharp art reaches past the 60% mark so its fade can finish at 70%
+    // The blurred art reaches past the 60% mark so its fade can finish at 70%
     // of the screen, with the visible, undissolved cover filling the top 52%.
     val artHeight = (screenHeightDp * ART_FADE_END).dp
     val fadeStart = (FADE_START / ART_FADE_END).coerceIn(0f, 1f)
 
     Box(modifier = modifier.fillMaxSize()) {
-        // One captured layer: the blurred bed and the sharp art, so the glass
+        // One captured layer: the blurred bed and the blurred art, so the glass
         // controls blur the artwork and the gradient behind them.
         Box(
             Modifier
@@ -326,7 +328,7 @@ fun PlayerEdgeBackdrop(
                 )
             }
 
-            // The sharp art (or its generated placeholder) and optional loop.
+            // The blurred art (or its generated placeholder) and optional loop.
             if (showArtwork && (!artworkUri.isNullOrBlank() || animatedCover != null)) {
                 Box(
                     Modifier
@@ -361,23 +363,50 @@ fun PlayerEdgeBackdrop(
                             )
                         },
                 ) {
-                    Artwork(
-                        artworkUri = artworkUri,
-                        title = title,
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RectangleShape,
-                        contentScale = ContentScale.Crop,
-                        targetPx = 1280,
-                        // The cover crossfades in step with the palette.
-                        crossfadeMillis = EDGE_FADE_MS,
-                    )
-                    animatedCover?.let { cover ->
-                        AnimatedCoverVideoLayer(
-                            cover = cover,
-                            pageVisible = showArtwork,
+                    // Gaussian blur: the cover is scaled past the frame so the
+                    // blur's soft edge falls outside the clip, then blurred as
+                    // one layer so the artwork reads as colour and light.
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .blur(ART_BLUR_RADIUS, BlurredEdgeTreatment.Rectangle)
+                            .scale(ART_SCALE),
+                    ) {
+                        Artwork(
+                            artworkUri = artworkUri,
+                            title = title,
                             modifier = Modifier.fillMaxSize(),
+                            shape = RectangleShape,
+                            contentScale = ContentScale.Crop,
+                            targetPx = 1280,
+                            // The cover crossfades in step with the palette.
+                            crossfadeMillis = EDGE_FADE_MS,
                         )
+                        animatedCover?.let { cover ->
+                            AnimatedCoverVideoLayer(
+                                cover = cover,
+                                pageVisible = showArtwork,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
                     }
+                    // Gradient scrim over the blurred cover: holds the top
+                    // quiet, clears the middle so the colour stays, then sinks
+                    // into the palette's deep shade where the mask dissolves.
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0f to Color.Black.copy(alpha = 0.14f),
+                                    fadeStart * 0.5f to Color.Transparent,
+                                    fadeStart to palette.deep.copy(alpha = 0.16f),
+                                    fadeStart + (1f - fadeStart) * 0.5f to
+                                        palette.deep.copy(alpha = 0.58f),
+                                    1f to palette.deep.copy(alpha = 0.92f),
+                                ),
+                            ),
+                    )
                 }
             }
         }
@@ -390,6 +419,12 @@ private const val FADE_START = 0.44f
 
 /** Where the art has dissolved completely, as a fraction of the screen. */
 private const val ART_FADE_END = 0.74f
+
+/** The top artwork's Gaussian blur radius. */
+private val ART_BLUR_RADIUS = 36.dp
+
+/** The top artwork's enlargement so the blur's edge falls outside the frame. */
+private const val ART_SCALE = 1.10f
 
 /** The bed's blur radius. */
 private val BED_BLUR_RADIUS = 80.dp
