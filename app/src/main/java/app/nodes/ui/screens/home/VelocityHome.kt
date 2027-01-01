@@ -105,6 +105,8 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val profileAvatarId by viewModel.profileAvatarId.collectAsStateWithLifecycle()
+    val playerState by playerViewModel.state.collectAsStateWithLifecycle()
+    val radioSuggestions by playerViewModel.suggestions.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     VelocityLightBars()
 
@@ -134,6 +136,25 @@ fun HomeScreen(
         } else {
             track.collectionId?.takeIf { it.isNotBlank() }?.let(onOpenCollection)
         }
+    }
+
+    val currentTrackId = playerState.current?.id
+    // Live radio for whatever is playing leads; before the first play (or
+    // when the radio answer is empty) the feed's own suggestions do, and a
+    // small feed still falls back to its playable pool so the rail never
+    // disappears. The list follows the current track: a new song means new
+    // suggestions.
+    val homeSuggestions = remember(radioSuggestions, state.newSongs, state.searchSuggestions, pool, currentTrackId) {
+        val live = radioSuggestions
+            .filter { it.isPlayableRow() && it.id != currentTrackId }
+            .distinctBy { it.id }
+        val derived = (state.newSongs + state.searchSuggestions)
+            .filter { it.isPlayableRow() && it.id != currentTrackId }
+            .distinctBy { it.id }
+        val fallback = pool
+            .filter { it.isPlayableRow() && it.id != currentTrackId }
+            .distinctBy { it.id }
+        live.ifEmpty { derived }.ifEmpty { fallback }.take(10)
     }
 
     val heroQueue = pool
@@ -306,12 +327,16 @@ fun HomeScreen(
             }
 
             item(key = "for-you") {
-                if (state.newSongs.isNotEmpty()) {
+                if (homeSuggestions.isNotEmpty() || state.loading) {
                     NewSongsPager(
-                        songs = state.newSongs,
+                        songs = homeSuggestions,
                         loading = state.loading,
-                        onPlay = { track, queue -> openTrack(track, pool) },
+                        onPlay = { track, queue ->
+                            openTrack(track, queue.ifEmpty { homeSuggestions })
+                        },
                         onSeeAll = onOpenSuggestions,
+                        modifier = Modifier.padding(top = 26.dp),
+                        light = true,
                     )
                 }
             }

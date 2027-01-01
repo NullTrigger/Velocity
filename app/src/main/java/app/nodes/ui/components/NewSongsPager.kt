@@ -6,6 +6,7 @@
 package app.nodes.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +51,7 @@ import app.nodes.ui.theme.SpartialRadius
 import app.nodes.ui.theme.SpartialSpacing
 import app.nodes.ui.theme.SpartialType
 import app.nodes.ui.theme.SpartialWhite
+import app.nodes.ui.theme.VelocityColors
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 
@@ -68,7 +71,9 @@ fun NewSongsPager(
     onPlay: (Track, List<Track>) -> Unit,
     onSeeAll: () -> Unit,
     modifier: Modifier = Modifier,
+    light: Boolean = false,
 ) {
+    val titleColor = if (light) VelocityColors.Ink else SpartialWhite
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -82,7 +87,7 @@ fun NewSongsPager(
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                 ),
-                color = SpartialWhite,
+                color = titleColor,
             )
             Spacer(Modifier.width(6.dp))
             // The chevron rides right after the heading text, not at the far
@@ -96,7 +101,11 @@ fun NewSongsPager(
                 } else {
                     null
                 },
-                tint = if (enabled) SpartialWhite else SpartialWhite.copy(alpha = 0.25f),
+                tint = when {
+                    !enabled -> if (light) VelocityColors.InkFaint else SpartialWhite.copy(alpha = 0.25f)
+                    light -> VelocityColors.Indigo
+                    else -> SpartialWhite
+                },
                 modifier = Modifier
                     .clip(CircleShape)
                     .clickable(enabled = enabled, role = Role.Button, onClick = onSeeAll)
@@ -106,14 +115,20 @@ fun NewSongsPager(
         Spacer(Modifier.height(12.dp))
 
         if (songs.isEmpty()) {
-            // Loading: one dark stage the size of a card, no fake rows.
+            // Loading: one stage the size of a card, no fake rows.
             Box(
                 Modifier
                     .padding(horizontal = SpartialSpacing.gutter)
                     .fillMaxWidth()
                     .height(CARD_MAX_HEIGHT)
                     .clip(SpartialRadius.artwork)
-                    .background(if (loading) SpartialWhite.copy(alpha = 0.03f) else Color.Transparent),
+                    .background(
+                        when {
+                            !loading -> Color.Transparent
+                            light -> VelocityColors.PageSoft
+                            else -> SpartialWhite.copy(alpha = 0.03f)
+                        },
+                    ),
             )
             return@Column
         }
@@ -126,14 +141,29 @@ fun NewSongsPager(
             pageSpacing = 12.dp,
         ) { page ->
             val track = songs[page]
-            Column(
-                modifier = Modifier
+            val cardModifier = if (light) {
+                Modifier
+                    .fillMaxWidth()
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = SpartialRadius.artwork,
+                        clip = false,
+                        ambientColor = VelocityColors.Shadow,
+                        spotColor = VelocityColors.Shadow,
+                    )
+                    .clip(SpartialRadius.artwork)
+                    .background(VelocityColors.Card)
+                    .border(1.dp, VelocityColors.CardLine, SpartialRadius.artwork)
+            } else {
+                Modifier
                     .fillMaxWidth()
                     .clip(SpartialRadius.artwork)
                     .background(SpartialBlack)
-                    .clickable(role = Role.Button) { onPlay(track, songs) },
+            }
+            Column(
+                modifier = cardModifier.clickable(role = Role.Button) { onPlay(track, songs) },
             ) {
-                ArtworkStage(track = track)
+                ArtworkStage(track = track, light = light)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -144,14 +174,18 @@ fun NewSongsPager(
                         Text(
                             text = track.title,
                             style = SpartialType.rowTitle.copy(fontSize = 16.sp),
-                            color = SpartialWhite,
+                            color = if (light) VelocityColors.Ink else SpartialWhite,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = track.artist,
                             style = SpartialType.rowMeta,
-                            color = SpartialWhite.copy(alpha = 0.70f),
+                            color = if (light) {
+                                VelocityColors.InkSoft
+                            } else {
+                                SpartialWhite.copy(alpha = 0.70f)
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -160,7 +194,11 @@ fun NewSongsPager(
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(R.string.action_play),
-                        tint = SpartialWhite.copy(alpha = 0.85f),
+                        tint = if (light) {
+                            VelocityColors.Indigo
+                        } else {
+                            SpartialWhite.copy(alpha = 0.85f)
+                        },
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -179,7 +217,7 @@ private val CARD_MAX_HEIGHT = 230.dp
  * the same image (the blur needs API 31; below it the dim alone carries it).
  */
 @Composable
-private fun ArtworkStage(track: Track) {
+private fun ArtworkStage(track: Track, light: Boolean) {
     val context = LocalContext.current
     // 16:9 of the card width, bounded by the design's maximum height; the
     // ratio is computed inside the constraint scope, which is where maxWidth
@@ -190,6 +228,7 @@ private fun ArtworkStage(track: Track) {
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
+                .background(if (light) VelocityColors.PageSoft else SpartialBlack)
                 .height(stageHeight),
         ) {
         // The dimmed, blurred backdrop: the same artwork scaled to cover.
@@ -210,7 +249,13 @@ private fun ArtworkStage(track: Track) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(SpartialBlack.copy(alpha = 0.55f)),
+                    .background(
+                        if (light) {
+                            Color.White.copy(alpha = 0.55f)
+                        } else {
+                            SpartialBlack.copy(alpha = 0.55f)
+                        },
+                    ),
             )
         }
         // The artwork itself: fit, never cropped, centred.

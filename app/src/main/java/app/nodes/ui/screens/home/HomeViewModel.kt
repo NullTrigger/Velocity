@@ -435,8 +435,18 @@ class HomeViewModel @Inject constructor(
             .filterNot { it.id in topIds }
             .take(6)
         val becauseIds = because.mapTo(HashSet()) { it.id }
-        return all
+        val fresh = all
             .filterNot { it.id in topIds || it.id in becauseIds }
+            .take(NEW_SONG_COUNT)
+        if (fresh.isNotEmpty()) return fresh
+        // A thin feed (or an unsigned-in one) has no room for a separate
+        // "fresh" shelf, but the suggestions rail still belongs on Home. Fall
+        // back to the seed's echo first, then the rest of the pool, minus the
+        // track that is playing right now, so the rail stays visible and its
+        // order moves when the music does.
+        return (related + all)
+            .distinctBy { it.id }
+            .filterNot { it.id == seed?.id }
             .take(NEW_SONG_COUNT)
     }
 
